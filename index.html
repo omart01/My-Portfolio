@@ -3,208 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- TODO: replace every "Your Name" and the description below -->
-  <title>Your Name — Visual Designer &amp; Creative Director</title>
-  <meta name="description" content="Portfolio of Your Name: brand identity, motion, and visual design for ambitious brands.">
-  <meta name="theme-color" content="#0e0e11">
-
-  <!-- Social sharing preview (replace og-image with a 1200×630 PNG/JPG) -->
+  <!-- TODO: replace "Your Name" and the description -->
+  <title>Your Name — Visual Designer</title>
+  <meta name="description" content="Portfolio of Your Name: brand identity, motion and campaign visuals.">
+  <meta name="theme-color" content="#06070a">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Your Name — Visual Designer">
-  <meta property="og:description" content="Brand identity, motion, and visual design.">
-  <meta property="og:image" content="assets/img/og/og-image.svg">
+  <meta property="og:description" content="Brand identity, motion and campaign visuals.">
+  <meta property="og:image" content="./og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
-
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23e8ff5a'/><text x='50' y='68' font-size='56' font-family='Arial' font-weight='700' text-anchor='middle' fill='%230e0e11'>Y</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2310b981'/><text x='50' y='67' font-size='50' font-family='Arial' font-weight='700' text-anchor='middle' fill='%2306070a'>YN</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="./card/card-portrait.webp" as="image">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-
-  <header class="nav" id="top">
-    <a class="nav__logo" href="#top">Your Name<span>.</span></a>
-    <button class="nav__toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
-      <span></span><span></span>
-    </button>
-    <nav class="nav__links" id="nav-links">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a href="#services">Services</a>
-      <a href="#contact" class="btn btn--small">Let's talk</a>
-    </nav>
-  </header>
-
-  <main id="main">
-    <!-- HERO -->
-    <section class="hero">
-      <p class="eyebrow reveal"><span class="dot"></span> Available for projects — Q1 2027</p>
-      <h1 class="hero__title reveal">
-        I design visuals that make <em>brands</em> impossible to ignore.
-      </h1>
-      <p class="hero__sub reveal">
-        Visual designer &amp; creative director based in <strong>Your City</strong>.
-        Brand identity, motion, and campaign visuals for startups and studios.
-      </p>
-      <div class="hero__cta reveal">
-        <a href="#work" class="btn">See selected work</a>
-        <a href="#contact" class="btn btn--ghost">Start a project</a>
-      </div>
-    </section>
-
-    <!-- CLIENT LOGOS / PROOF -->
-    <section class="proof" aria-label="Clients">
-      <p>Trusted by</p>
-      <ul class="proof__list">
-        <!-- TODO: replace with real clients (text or <img> logos) -->
-        <li>Client One</li><li>Client Two</li><li>Client Three</li><li>Client Four</li><li>Client Five</li>
-      </ul>
-    </section>
-
-    <!-- WORK (rendered from assets/js/projects.js) -->
-    <section class="section" id="work">
-      <div class="section__head">
-        <h2>Selected work</h2>
-        <div class="filters" role="tablist" aria-label="Filter projects"></div>
-      </div>
-      <div class="grid" id="project-grid"></div>
-    </section>
-
-    <!-- ABOUT -->
-    <section class="section about" id="about">
-      <div class="about__photo reveal">
-        <!-- TODO: replace with a portrait: assets/img/portrait.jpg (4:5 ratio) -->
-        <img src="assets/img/work/placeholder.svg" alt="Portrait of Your Name" loading="lazy">
-      </div>
-      <div class="about__text">
-        <h2 class="reveal">About</h2>
-        <p class="lead reveal">
-          I'm Your Name, a visual designer with X years of experience turning ideas into
-          identities, campaigns, and motion that people remember.
-        </p>
-        <p class="reveal">
-          Short story: how you started, what you care about, and how you work with clients.
-          Keep it to 3–4 sentences, written in first person.
-        </p>
-        <dl class="stats reveal">
-          <div><dt>Years</dt><dd>X+</dd></div>
-          <div><dt>Projects</dt><dd>XX</dd></div>
-          <div><dt>Clients</dt><dd>XX</dd></div>
-        </dl>
-        <div class="tools reveal">
-          <h3>Tools</h3>
-          <ul>
-            <li>Adobe Illustrator</li><li>Photoshop</li><li>After Effects</li>
-            <li>Figma</li><li>Cinema 4D</li><li>Premiere Pro</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- SERVICES -->
-    <section class="section" id="services">
-      <div class="section__head"><h2>What I do</h2></div>
-      <div class="services">
-        <article class="service reveal">
-          <span class="service__num">01</span>
-          <h3>Brand identity</h3>
-          <p>Logos, visual systems, typography, and guidelines that scale.</p>
-        </article>
-        <article class="service reveal">
-          <span class="service__num">02</span>
-          <h3>Motion &amp; video</h3>
-          <p>Animated logos, social content, product films, and edits.</p>
-        </article>
-        <article class="service reveal">
-          <span class="service__num">03</span>
-          <h3>Campaign visuals</h3>
-          <p>Key visuals, social assets, and ad creative that convert.</p>
-        </article>
-        <article class="service reveal">
-          <span class="service__num">04</span>
-          <h3>Creative direction</h3>
-          <p>Concept, art direction, and shoot planning end to end.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- PROCESS -->
-    <section class="section process">
-      <div class="section__head"><h2>How we'll work</h2></div>
-      <ol class="steps">
-        <li class="reveal"><strong>Discover</strong><span>Call, brief, goals, and references.</span></li>
-        <li class="reveal"><strong>Concept</strong><span>2–3 directions with moodboards.</span></li>
-        <li class="reveal"><strong>Design</strong><span>Refine the chosen route with feedback rounds.</span></li>
-        <li class="reveal"><strong>Deliver</strong><span>Final files, guidelines, and handoff.</span></li>
-      </ol>
-    </section>
-
-    <!-- TESTIMONIALS -->
-    <section class="section" aria-labelledby="t-title">
-      <div class="section__head"><h2 id="t-title">Kind words</h2></div>
-      <div class="quotes">
-        <!-- TODO: replace with real testimonials (ask 3 past clients) -->
-        <figure class="quote reveal">
-          <blockquote>"A short, specific quote about the result you delivered and what it was like to work with you."</blockquote>
-          <figcaption><strong>Client Name</strong> — Role, Company</figcaption>
-        </figure>
-        <figure class="quote reveal">
-          <blockquote>"Another quote. Specific outcomes beat generic praise — numbers if you have them."</blockquote>
-          <figcaption><strong>Client Name</strong> — Role, Company</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <section class="section contact" id="contact">
-      <h2 class="contact__title reveal">Have a project in mind?</h2>
-      <p class="reveal">Tell me about it. I reply within 48 hours.</p>
-      <!-- TODO: put your real email in both places below -->
-      <a class="contact__email reveal" href="mailto:hello@example.com">hello@example.com</a>
-
-      <!-- TODO: create a free form at https://formspree.io and paste its ID below (see README) -->
-      <form class="form reveal" name="contact" method="POST" action="https://formspree.io/f/YOUR_FORM_ID">
-        <label>Name<input name="name" required autocomplete="name"></label>
-        <label>Email<input name="email" type="email" required autocomplete="email"></label>
-        <label>Budget
-          <select name="budget">
-            <option>Under $1k</option><option>$1k – $5k</option><option>$5k – $15k</option><option>$15k+</option>
-          </select>
-        </label>
-        <label class="form__full">Project details<textarea name="message" rows="5" required></textarea></label>
-        <button class="btn" type="submit">Send message</button>
-      </form>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <p>© <span id="year"></span> Your Name</p>
-    <ul class="socials">
-      <!-- TODO: your profile links -->
-      <li><a href="https://www.behance.net/" rel="me noopener" target="_blank">Behance</a></li>
-      <li><a href="https://dribbble.com/" rel="me noopener" target="_blank">Dribbble</a></li>
-      <li><a href="https://www.instagram.com/" rel="me noopener" target="_blank">Instagram</a></li>
-      <li><a href="https://www.linkedin.com/" rel="me noopener" target="_blank">LinkedIn</a></li>
-    </ul>
-    <a href="#top" class="footer__top">Back to top ↑</a>
-  </footer>
-
-  <!-- Project lightbox -->
-  <dialog class="lightbox" id="lightbox" aria-labelledby="lb-title">
-    <button class="lightbox__close" aria-label="Close">×</button>
-    <div class="lightbox__media"></div>
-    <div class="lightbox__info">
-      <p class="lightbox__meta"></p>
-      <h3 id="lb-title"></h3>
-      <p class="lightbox__desc"></p>
-      <ul class="lightbox__tags"></ul>
-      <a class="btn btn--small lightbox__link" target="_blank" rel="noopener">View full case study</a>
-    </div>
-  </dialog>
-
-  <script src="assets/js/projects.js"></script>
-  <script src="assets/js/main.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

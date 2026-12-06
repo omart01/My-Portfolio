@@ -1,81 +1,67 @@
 # My Portfolio
 
-A fast, dependency-free portfolio site for a visual designer: plain HTML, CSS and JavaScript, with no build step.
+A smooth, motion-led portfolio built with React and Vite.
 
-**Sections:** hero · client logos · filterable work grid with a project lightbox (images or video) · about · services · process · testimonials · contact form · social links.
+- **Hero:** a three-line headline, a subtitle and animated stats (Experience | Projects | Clients). Behind it is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo. On the right hangs a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait.
+- **Motion:** Lenis smooth scrolling and GSAP drive every animation on one shared frame clock. That covers masked headline reveals, image curtain wipes, parallax, the animated project filter (GSAP Flip), a nav that hides as you scroll down, and magnetic buttons. Visitors with reduced motion turned on get a calm, static version.
+- **Sections:** clients marquee · filterable work grid with a project viewer · about · services · process · testimonials · contact form.
 
-## Project structure
-
-```
-index.html              Page content (text, sections, SEO tags)
-assets/css/style.css    Styling. Colors and fonts are set at the top in :root
-assets/js/projects.js   Your projects. Edit this to update the Work section
-assets/js/main.js       Filters, lightbox, mobile menu, scroll animations
-assets/img/work/        Project images
-assets/img/og/          Social share image
-```
-
-## Preview locally
+## Run it
 
 ```bash
-python3 -m http.server 8000
+npm install
 ```
 
-Then open http://localhost:8000.
+```bash
+npm run dev
+```
 
----
+Then open the URL it prints (usually http://localhost:5173).
 
-## What you need to supply
+To make a production build, run `npm run build`. The output goes to `dist/`.
 
-Work through this list. Every item marked `TODO` in `index.html` is one of these.
+## Where to edit
 
-### 1. Positioning (do this first)
-- [ ] **One-line headline:** what you do and for whom (hero title)
-- [ ] **Subheadline:** your role, city or "remote", and your main specialties
-- [ ] **Availability status:** for example "Available for projects — Q1 2027"
-- [ ] **Main services:** 3–4 (the "What I do" cards)
+| What | File |
+| --- | --- |
+| Name, handle, headline, stats, services, testimonials, email, socials | `src/data/site.js` |
+| Projects | `src/data/projects.js` (images go in `public/work/`) |
+| Colours and fonts | top of `src/styles.css` (`:root`) |
+| Motion timing and easing | `src/lib/motion.js` |
+| Lanyard card layout (mark, handle, back, strap) | `src/lib/cardFaces.js` |
 
-### 2. Work (the most important part)
-- [ ] **6–9 strongest projects.** Cut anything you wouldn't want to be hired for again.
-- [ ] For each project: a **cover image** (4:3, about 1600px wide, WebP or JPG under 300 KB)
-- [ ] For each project: **2–6 detail images** or a **video link** (YouTube, Vimeo or .mp4)
-- [ ] For each project: **title, client, year, category, a 1–2 sentence summary with a result, and tags**
-- [ ] Optional: a **Behance or live link** for full case studies
-- [ ] Mark your 1–2 best pieces as `featured: true`
+Every placeholder is marked `TODO`.
 
-### 3. About
-- [ ] **Portrait photo** (4:5 ratio, good light, simple background) saved as `assets/img/portrait.jpg`
-- [ ] **Short bio:** 3–4 sentences in first person
-- [ ] **Stats:** years of experience, number of projects, number of clients
-- [ ] **Tools / software list**
+## The lanyard card
 
-### 4. Social proof
-- [ ] **Client names or logos.** Use SVG or transparent PNG logos, in white or one color.
-- [ ] **2–3 testimonials:** a quote, the person's name, role and company. Ask past clients for them.
+The card copies the React Bits demo card's style: a black-and-white illustrated cut-out with a rough white sticker outline, a light-grey mark top-left and a monospace handle top-right.
 
-### 5. Contact and links
-- [ ] **Public email address.** Ideally on your own domain, for example hello@yourname.com.
-- [ ] **Form endpoint:** sign up at [formspree.io](https://formspree.io), create a form and replace `YOUR_FORM_ID`
-- [ ] **Social profile URLs:** Behance, Dribbble, Instagram and LinkedIn (remove the ones you don't use)
+- The portrait art lives in `public/card/card-portrait.webp`.
+- The site draws your initials, handle and URL onto the card, and the strap, when the page loads. They come from `site.js`, so you can edit the text without touching any images.
+- To make the card art from a new photo, remove the background and then run `scripts/stylize-card.py`:
 
-### 6. Brand and SEO
-- [ ] **Accent color and fonts:** change `--accent`, `--display` and `--font` in `style.css`
-- [ ] **Favicon:** replace the letter "Y" in the inline favicon, or add your logo mark
-- [ ] **Share image:** 1200×630 PNG or JPG in `assets/img/og/`, then update the `og:image` tag
-- [ ] **Page title and meta description** in the `<head>`
-- [ ] **Domain name**, for example yourname.com (about $10–15 a year)
+```bash
+python3 scripts/stylize-card.py cutout.png public/card/card-portrait.webp
+```
+
+`cutout.png` is the photo with its background removed, as a PNG with transparency.
+
+## What you still need to supply
+
+- [ ] Name, initials, handle and URL (`site.js`)
+- [ ] Real stats: years, projects, clients
+- [ ] 6–9 projects with covers (4:3, ~1600px, WebP under 300 KB) and detail images or videos
+- [ ] Client names or logos, and 2–3 real testimonials
+- [ ] Email address and a [Formspree](https://formspree.io) form ID
+- [ ] Social links
+- [ ] Share image (1200×630) saved as `public/og-image.jpg`, plus the page title and description in `index.html`
 
 ## Deploy
 
-Any static host works. Pick one:
+- **Vercel:** import the repo. It detects Vite automatically: build command `npm run build`, output folder `dist`.
+- **Netlify:** set the same build command and output folder.
+- **GitHub Pages:** works too, because all asset paths are relative.
 
-- **Vercel:** import this GitHub repo at vercel.com/new. Leave the framework set to "Other", with no build command.
-- **Netlify:** drag the folder onto app.netlify.com/drop, or connect the repo.
-- **GitHub Pages:** go to repo Settings → Pages → Deploy from branch → `main` / root.
+## Credits
 
-Then connect your custom domain in the host's dashboard.
-
-## Image tips
-- Export as **WebP** at 80% quality. Keep covers under 300 KB.
-- Keep every cover the same aspect ratio so the grid looks tidy.
-- Show work **in context** (mockups, real placements) as well as flat artwork.
+The Lanyard and Side Rays components come from [React Bits](https://reactbits.dev) by David Haz. They are copied unmodified under its license (`src/components/reactbits/LICENSE.md`), which allows using them in a website.
