@@ -66,7 +66,12 @@ export async function buildCardFaces({ portrait, initials, handle, url, strapLog
   if (logo) {
     const h = 74; // logo height as a share of the 250px strap width
     const w = (logo.width / logo.height) * h;
-    s.drawImage(logo, (SW - w) / 2, (250 - h) / 2, w, h);
+    // Rotated 180° so the logo reads bottom-to-top along the hanging strap.
+    s.save();
+    s.translate(SW / 2, 125);
+    s.rotate(Math.PI);
+    s.drawImage(logo, -w / 2, -h / 2, w, h);
+    s.restore();
   } else {
     s.fillStyle = '#ffffff';
     s.textAlign = 'center';
