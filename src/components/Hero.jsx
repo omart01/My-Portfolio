@@ -70,8 +70,8 @@ export default function Hero() {
             clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
             clipImageScale={0.82}
             metal="graphite"
-            size={wide ? (short ? 0.33 : 0.37) : 0.34}
-            strapLength={wide ? 0.18 : 0.38}
+            size={wide ? (short ? 0.36 : 0.4) : 0.37}
+            strapLength={wide ? 0.15 : 0.38}
             damping={0.68}
             elasticity={0.32}
             breeze={0.35}
@@ -108,9 +108,6 @@ export default function Hero() {
         )}
       </div>
 
-      <a href="#work" className="hero__scroll" data-hero="fade" aria-label="Scroll to work">
-        <span />
-      </a>
     </section>
   );
 }

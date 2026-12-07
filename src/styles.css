@@ -110,8 +110,8 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 }
 /* Bottom part: kicker + headline. Sits above the lanyard canvas; only its own elements catch the pointer. */
 .hero__copy {
-  position: relative; z-index: 2; width: 100%; max-width: var(--max); margin: 0 auto;
-  padding: 0 var(--pad) clamp(72px, 11svh, 128px);
+  position: relative; z-index: 2; width: 100%; margin: 0 auto;
+  padding: 0 var(--pad) clamp(48px, 8svh, 96px);
   display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none;
 }
 .hero__copy > * { pointer-events: auto; }
@@ -171,8 +171,8 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
   text-shadow: 0 1px 16px rgb(6 7 10 / 0.7);
 }
 .hero__title {
-  display: block !important; width: 100%; margin: 0;
-  font-size: clamp(34px, min(7vw, 11.5svh), 124px); font-weight: 600; line-height: 1.02; letter-spacing: -0.035em;
+  display: block !important; width: 100%; max-width: 11em; margin: 0 auto;
+  font-size: clamp(36px, min(7.2vw, 12.5svh), 164px); font-weight: 600; line-height: 1.02; letter-spacing: -0.035em;
   padding-bottom: 0.08em; text-wrap: balance; text-shadow: 0 2px 30px rgb(6 7 10 / 0.55);
 }
 .hero__title .split-word { white-space: nowrap; }
@@ -208,12 +208,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45));
 }
 
-.hero__scroll {
-  position: absolute; left: 50%; bottom: 28px; width: 24px; height: 38px; margin-left: -12px;
-  border: 1.5px solid rgb(255 255 255 / 0.3); border-radius: 14px;
-}
-.hero__scroll span { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--text); animation: wheel 2s var(--ease-in-out) infinite; }
-@keyframes wheel { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
 
 /* ========== Layout ========== */
 .section { max-width: var(--max); margin: 0 auto; padding: clamp(80px, 12vw, 160px) var(--pad); }
@@ -373,10 +367,9 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .nav.is-open .nav__links { clip-path: inset(0 0 0 0); }
   .nav__links a:not(.btn) { font: 700 40px var(--display); color: var(--text); letter-spacing: -0.02em; }
 
-  .hero__copy { padding-bottom: 64px; }
-  .hero__scroll { display: none; }
+  .hero__copy { padding-bottom: 48px; }
   .hang { --icon: 38px; }
-  .hero__title { font-size: clamp(36px, 10vw, 56px); }
+  .hero__title { font-size: clamp(38px, 10.8vw, 60px); }
   .about { grid-template-columns: 1fr; }
   .about__photo { max-width: 440px; }
 }
@@ -393,6 +386,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee__track, .pulse::after, .hero__scroll span { animation: none; }
+  .marquee__track, .pulse::after { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
