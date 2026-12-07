@@ -102,11 +102,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   padding: 0 var(--pad) clamp(40px, 7svh, 88px); text-align: center;
 }
 .hello { width: min(92vw, 860px); height: auto; overflow: visible; }
-.hello__text {
-  fill: #fff; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; /* even, monoline weight */
-  font-family: 'Sacramento', cursive; font-size: 168px;
-}
-.hello__text--ar { font-family: 'Aref Ruqaa', serif; font-size: 112px; stroke-width: 1; }
+.hello__ink { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
 .onboarding__hint {
   margin: 4px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted);
   transition: color 0.5s ease, opacity 0.5s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);

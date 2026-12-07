@@ -1,40 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, prefersReducedMotion } from '../lib/motion';
+import HELLO from '../data/hello';
 
 /*
  * Starting screen, shown over the hero before the portfolio opens.
  * The lanyard behind it stays live; pulling it (see App) opens the portfolio.
- * The greeting is written on like Apple's "hello": a soft edge sweeps along the line in
- * reading direction, it holds, then it dissolves into the next language.
+ * The greeting is written like Apple's "hello": one pen line traced stroke by stroke at an
+ * even speed, it holds, then it dissolves into the next language.
  */
 
 const GREETINGS = [
   { text: 'Hello, Omar here', lang: 'en' },
-  { text: 'مرحبًا، عمر هنا', lang: 'ar', rtl: true },
+  { text: 'مرحبًا، عمر هنا', lang: 'ar' },
   { text: 'Hola, Omar aquí', lang: 'es' }
 ];
-const W = 1200;
-const H = 240;
+const W = Math.max(...Object.values(HELLO).map(g => g.w));
+const H = Math.max(...Object.values(HELLO).map(g => g.h));
 
 export default function Onboarding({ hand, leaving, onEnter, onDone }) {
   const root = useRef(null);
-  const text = useRef(null);
-  const wipe = useRef(null);
+  const ink = useRef(null);
   const [index, setIndex] = useState(0);
   const greeting = GREETINGS[index];
+  const art = HELLO[greeting.lang];
   const reduce = prefersReducedMotion();
 
-  // Write one greeting on, hold, dissolve, then move to the next language.
+  // Write one greeting, hold, dissolve, then move to the next language.
   useEffect(() => {
     if (reduce || leaving) return undefined;
-    const el = text.current;
-    const tl = gsap.timeline({ delay: index === 0 ? 0.9 : 0.15, onComplete: () => setIndex(i => (i + 1) % GREETINGS.length) });
-    tl.set(el, { autoAlpha: 1, y: 6, filter: 'blur(0px)' })
-      .set(wipe.current, { attr: { x: -W - 100 } })
-      .to(wipe.current, { attr: { x: 120 }, duration: 2.3, ease: 'power1.inOut' }, 0)
-      .to(el, { y: 0, duration: 2.3, ease: 'power3.out' }, 0)
-      .to(el, { autoAlpha: 0, y: -10, filter: 'blur(10px)', duration: 0.9, ease: 'power2.in' }, '+=1.8');
-    return () => tl.kill();
+    const g = ink.current;
+    const paths = [...g.querySelectorAll('path')];
+    const lens = paths.map(p => p.getTotalLength());
+    const total = lens.reduce((a, b) => a + b, 0);
+    const pen = gsap.timeline({ paused: true });
+    paths.forEach((p, i) => {
+      gsap.set(p, { strokeDasharray: lens[i] + 1, strokeDashoffset: lens[i] + 1, opacity: 0 });
+      pen.set(p, { opacity: 1 }).to(p, { strokeDashoffset: 0, duration: lens[i] / total, ease: 'none' });
+    });
+    const tl = gsap.timeline({ delay: index === 0 ? 0.9 : 0.2, onComplete: () => setIndex(i => (i + 1) % GREETINGS.length) });
+    tl.set(g, { autoAlpha: 1, filter: 'blur(0px)', y: 0 })
+      .to(pen, { progress: 1, duration: 3.2, ease: 'power1.inOut' })
+      .to(g, { autoAlpha: 0, y: -8, filter: 'blur(8px)', duration: 0.8, ease: 'power2.in' }, '+=1.6');
+    return () => {
+      tl.kill();
+      pen.kill();
+    };
   }, [index, leaving, reduce]);
 
   // Leave: the screen dissolves upward, then the portfolio takes over.
@@ -60,32 +70,19 @@ export default function Onboarding({ hand, leaving, onEnter, onDone }) {
 
   return (
     <div className={`onboarding${hand ? ` is-${hand}` : ''}`} ref={root}>
-      <svg className="hello" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={GREETINGS[0].text}>
-        <defs>
-          <linearGradient id="hello-edge" x1="0" x2={W * 2} gradientUnits="userSpaceOnUse">
-            <stop offset="0.47" stopColor="#fff" />
-            <stop offset="0.52" stopColor="#000" />
-          </linearGradient>
-          <mask id="hello-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
-            <g transform={greeting.rtl ? `matrix(-1 0 0 1 ${W} 0)` : undefined}>
-              <rect ref={wipe} x={reduce ? 120 : -W - 100} y="0" width={W * 2} height={H} fill="url(#hello-edge)" />
-            </g>
-          </mask>
-        </defs>
-        <text
-          ref={text}
+      <svg className="hello" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={greeting.text} lang={greeting.lang}>
+        <g
+          ref={ink}
           key={greeting.lang}
-          className={`hello__text hello__text--${greeting.lang}`}
-          x={W / 2}
-          y={H * 0.66}
-          textAnchor="middle"
-          direction={greeting.rtl ? 'rtl' : 'ltr'}
-          lang={greeting.lang}
-          mask="url(#hello-mask)"
+          className="hello__ink"
+          strokeWidth={art.s * 0.85}
+          transform={`translate(${(W - art.w) / 2} ${(H - art.h) / 2})`}
           style={reduce ? undefined : { opacity: 0 }}
         >
-          {greeting.text}
-        </text>
+          {art.p.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </g>
       </svg>
       <p className="onboarding__hint">Grab the lanyard.</p>
     </div>
