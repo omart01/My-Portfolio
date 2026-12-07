@@ -46,6 +46,7 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 .motion .mask__inner { transform: translateY(110%); }
 .motion [data-hero='badge'],
 .motion [data-hero='fade'],
+.motion [data-hero='intro'],
 .motion [data-hero='stat'] { opacity: 0; visibility: hidden; transform: translateY(24px); }
 .motion [data-hero='divider'] { transform: scaleY(0); }
 .motion [data-reveal]:not([data-reveal='image']) { opacity: 0; visibility: hidden; transform: translateY(40px); }
@@ -164,6 +165,11 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 .glass:active { scale: 0.98; transition-duration: 0.2s; }
 .pulse::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--emerald); animation: pulse 2.2s var(--ease-out) infinite; }
 @keyframes pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(3.2); opacity: 0; } }
+.hero__intro {
+  margin: 0 0 clamp(12px, 1.6svh, 20px); color: var(--muted);
+  font-size: clamp(16px, 1.45vw, 22px); font-weight: 500; letter-spacing: -0.005em;
+  text-shadow: 0 1px 16px rgb(6 7 10 / 0.7);
+}
 .hero__title {
   display: block !important; width: 100%; margin: 0;
   font-size: clamp(34px, min(7vw, 11.5svh), 124px); font-weight: 600; line-height: 1.02; letter-spacing: -0.035em;

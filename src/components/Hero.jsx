@@ -7,17 +7,22 @@ import { site } from '../data/site';
 import { buildCardFaces } from '../lib/cardFaces';
 import { gsap, EASE, prefersReducedMotion } from '../lib/motion';
 
+const useMedia = query => {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = e => setMatch(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [query]);
+  return match;
+};
+
 export default function Hero() {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 901px)').matches);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 901px)');
-    const onChange = e => setWide(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+  const wide = useMedia('(min-width: 901px)');
+  const short = useMedia('(max-height: 800px)'); // shorter laptop screens: smaller card so it clears the copy
 
   useEffect(() => {
     let urls;
@@ -43,6 +48,7 @@ export default function Hero() {
     if (prefersReducedMotion()) return undefined;
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: EASE.out } })
+        .to('[data-hero="intro"]', { autoAlpha: 1, y: 0, duration: 1.1 }, 0.1)
         .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2 }, 1.4);
     }, root);
     return () => ctx.revert();
@@ -64,8 +70,8 @@ export default function Hero() {
             clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
             clipImageScale={0.82}
             metal="graphite"
-            size={wide ? 0.4 : 0.34}
-            strapLength={wide ? 0.26 : 0.38}
+            size={wide ? (short ? 0.33 : 0.37) : 0.34}
+            strapLength={wide ? 0.18 : 0.38}
             damping={0.68}
             elasticity={0.32}
             breeze={0.35}
@@ -75,8 +81,13 @@ export default function Hero() {
       </div>
       <HangingIcons wide={wide} />
 
-      {/* Bottom: headline */}
+      {/* Bottom: intro line + headline */}
       <div className="hero__copy">
+        {site.intro && (
+          <p className="hero__intro" data-hero="intro">
+            {site.intro}
+          </p>
+        )}
         <SplitText
           tag="h1"
           text={site.headline}

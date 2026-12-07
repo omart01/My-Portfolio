@@ -16,6 +16,7 @@ export const site = {
   available: 'Available for new ideas',
 
   // Hero (sketch: 1 headline, 2 subtitle, 3 stats, 4 lanyard)
+  intro: 'That’s me Omar Khaled ✌🏻', // line above the headline
   headline: 'Designing digital experiences that matter.',
   subtitle: '', // optional: leave empty to hide
   stats: [
