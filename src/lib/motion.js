@@ -33,11 +33,4 @@ export function startSmoothScroll() {
   return lenis;
 }
 
-export const getLenis = () => lenis;
-
-export function scrollToTarget(target) {
-  if (lenis) lenis.scrollTo(target, { offset: -20, duration: 1.4 });
-  else document.querySelector(target)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-}
-
 export { gsap, ScrollTrigger };

@@ -3,8 +3,7 @@
 A smooth, motion-led portfolio built with React and Vite.
 
 - **Hero:** the top half holds a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait, flanked by skeuomorphic app icons (Figma, Claude, Mobbin, Framer, ChatGPT) that hang on thin ropes, swing in a soft breeze and can be grabbed and thrown. The bottom half has the headline on the left, animated with [Split Text](https://reactbits.dev/text-animations/split-text), and a short intro paragraph on the right. Behind everything is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo.
-- **Motion:** Lenis smooth scrolling and GSAP drive every animation on one shared frame clock. That covers masked headline reveals, image curtain wipes, parallax, the animated project filter (GSAP Flip), a nav that hides as you scroll down, and magnetic buttons. Visitors with reduced motion turned on get a calm, static version.
-- **Sections:** clients marquee · filterable work grid with a project viewer · about · services · process · testimonials · contact form.
+- **Motion:** GSAP drives every animation on one shared frame clock with Lenis. Visitors with reduced motion turned on get a static version.
 
 ## Run it
 
@@ -24,8 +23,7 @@ To make a production build, run `npm run build`. The output goes to `dist/`.
 
 | What | File |
 | --- | --- |
-| Name, handle, headline, stats, services, testimonials, email, socials | `src/data/site.js` |
-| Projects | `src/data/projects.js` (images go in `public/work/`) |
+| Card text, headline, paragraph | `src/data/site.js` |
 | Colours and fonts | top of `src/styles.css` (`:root`) |
 | Motion timing and easing | `src/lib/motion.js` |
 | Lanyard card layout (mark, handle, back, strap) | `src/lib/cardFaces.js` |
@@ -50,12 +48,6 @@ python3 scripts/stylize-card.py cutout.png public/card/card-portrait.webp
 
 ## What you still need to supply
 
-- [ ] Name, initials, handle and URL (`site.js`)
-- [ ] Real stats: years, projects, clients
-- [ ] 6–9 projects with covers (4:3, ~1600px, WebP under 300 KB) and detail images or videos
-- [ ] Client names or logos, and 2–3 real testimonials
-- [ ] Email address and a [Formspree](https://formspree.io) form ID
-- [ ] Social links
 - [ ] Share image (1200×630) saved as `public/og-image.jpg`, plus the page title and description in `index.html`
 
 ## Deploy
