@@ -1,4 +1,5 @@
-// Lanyard by React Bits (https://reactbits.dev). Copied unmodified from DavidHDev/react-bits; see src/components/reactbits/LICENSE.md.
+// Lanyard by React Bits (https://reactbits.dev), from DavidHDev/react-bits; see src/components/reactbits/LICENSE.md.
+// Local addition: optional `clipImage` / `clipImageScale` props print a logo on both faces of the strap clip.
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -714,6 +715,8 @@ const Lanyard = ({
   anchor = 'center',
   strapLength = 0.5,
   strapImage,
+  clipImage,
+  clipImageScale = 0.8,
   strapColor = '#111111',
   strapWidth = 0.65,
   metal = 'silver',
@@ -742,6 +745,8 @@ const Lanyard = ({
     anchor,
     strapLength,
     strapImage,
+    clipImage,
+    clipImageScale,
     strapColor,
     strapWidth,
     metal,
@@ -861,6 +866,39 @@ const Lanyard = ({
     const eyelet = new THREE.Mesh(new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40), metalMaterial);
     clampGroup.add(clampMesh, eyelet);
     scene.add(clampGroup);
+
+    // Logo printed on the front and back faces of the clip.
+    const clipGeometry = new THREE.PlaneGeometry(1, 1);
+    const clipMaterial = new THREE.MeshStandardMaterial({
+      transparent: true,
+      roughness: 0.45,
+      metalness: 0.1,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1
+    });
+    const clipFront = new THREE.Mesh(clipGeometry, clipMaterial);
+    const clipBack = new THREE.Mesh(clipGeometry, clipMaterial);
+    clipFront.position.z = 0.0245;
+    clipBack.position.z = -0.0245;
+    clipBack.rotation.y = Math.PI;
+    clipFront.visible = clipBack.visible = false;
+    clampMesh.add(clipFront, clipBack);
+    let clipTexture = null;
+    let clipAspect = 1;
+    let clipKey = '';
+    const sizeClipLogo = (strapWidth, scale) => {
+      const faceWidth = strapWidth * 1.16 - 0.028;
+      const faceHeight = CLAMP_BODY - 0.028;
+      let w = faceWidth * clamp(scale, 0.1, 1);
+      let h = w / clipAspect;
+      if (h > faceHeight * 0.8) {
+        h = faceHeight * 0.8;
+        w = h * clipAspect;
+      }
+      clipFront.scale.set(w, h, 1);
+      clipBack.scale.set(w, h, 1);
+    };
 
     const sim = createSimulation();
     const controls = [];
@@ -982,6 +1020,27 @@ const Lanyard = ({
           repaintStrap();
         });
       }
+      if (s.clipImage !== clipKey) {
+        clipKey = s.clipImage;
+        const wanted = s.clipImage;
+        loadImage(imageCache, wanted).then(image => {
+          if (!alive || wanted !== clipKey) return;
+          clipTexture?.dispose();
+          clipTexture = null;
+          if (image) {
+            clipTexture = new THREE.Texture(image);
+            clipTexture.colorSpace = THREE.SRGBColorSpace;
+            clipTexture.anisotropy = anisotropy;
+            clipTexture.needsUpdate = true;
+            clipAspect = image.width / image.height;
+          }
+          clipMaterial.map = clipTexture;
+          clipMaterial.needsUpdate = true;
+          clipFront.visible = clipBack.visible = !!clipTexture;
+          sizeClipLogo(STRAP_WIDTH * clamp(settingsRef.current.strapWidth, 0.4, 2), settingsRef.current.clipImageScale);
+          start();
+        });
+      }
       const faceKey = `${layoutKey}|${s.cardColor}|${s.imageFit}`;
       if (faceKey !== applied.faceKey) paintFaces();
       if (s.strapColor !== applied.strapColor) repaintStrap();
@@ -1010,6 +1069,7 @@ const Lanyard = ({
         clampMesh.geometry.dispose();
         clampMesh.geometry = buildClampGeometry(strapScale);
       }
+      sizeClipLogo(strapScale, s.clipImageScale);
       canvas.style.touchAction = s.interactive ? 'pan-y' : 'auto';
 
       applied = { layoutKey, framingKey, imageKey, faceKey, strapColor: s.strapColor, strapScale };
@@ -1282,7 +1342,9 @@ const Lanyard = ({
       canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
-      [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
+      [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial, clipMaterial].forEach(material => material.dispose());
+      clipGeometry.dispose();
+      clipTexture?.dispose();
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
       environment.dispose();
       renderer.dispose();

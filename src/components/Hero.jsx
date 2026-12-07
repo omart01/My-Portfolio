@@ -123,6 +123,9 @@ export default function Hero() {
               frontImage={faces.front}
               backImage={faces.back}
               strapImage={faces.strap}
+              clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
+              clipImageScale={0.82}
+              metal="graphite"
               size={0.5}
               anchor="center"
             />

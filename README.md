@@ -64,4 +64,4 @@ python3 scripts/stylize-card.py cutout.png public/card/card-portrait.webp
 
 ## Credits
 
-The Lanyard and Side Rays components come from [React Bits](https://reactbits.dev) by David Haz. They are copied unmodified under its license (`src/components/reactbits/LICENSE.md`), which allows using them in a website.
+The Lanyard and Side Rays components come from [React Bits](https://reactbits.dev) by David Haz. They are used under its license (`src/components/reactbits/LICENSE.md`), which allows using them in a website. Side Rays is unmodified. Lanyard has one local addition: the `clipImage` prop, which prints the logo in `public/brand/` on the strap clip.
