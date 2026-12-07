@@ -5,7 +5,8 @@
 
 export const site = {
   name: 'Omar Khaled',
-  initials: 'OK', // printed on the back of the card
+  initials: 'OK',
+  cardQuote: { text: 'Design is so simple. That’s why it’s so complicated.', author: 'Paul Rand' }, // back of the lanyard card
   handle: '@Cyshield', // printed top-right on the lanyard card
   cardRole: 'Product Designer', // printed top-left on the lanyard card
   role: 'Product Designer',

@@ -1,6 +1,6 @@
 // Builds the lanyard card art in the same layout as the React Bits demo card:
 // front = illustrated portrait on white, mono role top-left, mono handle top-right
-// back  = large light-grey mark in the centre, site URL at the bottom
+// back  = a quote with its author (falls back to the initials and site URL)
 // strap = black band with the logo running along its length (repeats along the strap);
 //         falls back to the initials when no logo is given
 
@@ -22,7 +22,7 @@ const canvas = (w, h) => {
 
 const toUrl = c => new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/png'));
 
-export async function buildCardFaces({ portrait, name, initials, role, handle, url, strapLogo }) {
+export async function buildCardFaces({ portrait, name, initials, role, handle, url, quote, strapLogo }) {
   await Promise.all([
     document.fonts.load('700 100px "Host Grotesk"'),
     document.fonts.load('400 40px "JetBrains Mono"'),
@@ -92,14 +92,49 @@ export async function buildCardFaces({ portrait, name, initials, role, handle, u
   const [back, b] = canvas(W, H);
   b.fillStyle = '#ffffff';
   b.fillRect(0, 0, W, H);
-  b.fillStyle = '#e2e2e2';
-  b.textAlign = 'center';
-  b.textBaseline = 'middle';
-  b.font = '700 400px "Host Grotesk", sans-serif';
-  b.fillText(initials, W / 2, H / 2 - 20);
-  b.fillStyle = '#111111';
-  b.font = '500 50px "Host Grotesk", sans-serif';
-  b.fillText(url, W / 2, H - 132);
+  if (quote?.text) {
+    const QX = 110; // side margin
+    const maxW = W - QX * 2;
+    const qSize = 88;
+    const qLine = qSize * 1.12;
+    b.font = `600 ${qSize}px "Host Grotesk", sans-serif`;
+    const lines = [];
+    for (const word of quote.text.split(' ')) {
+      const next = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && b.measureText(next).width <= maxW) lines[lines.length - 1] = next;
+      else lines.push(word);
+    }
+    // block: opening mark, quote lines, author; centred vertically
+    const markH = 150;
+    const blockH = markH + lines.length * qLine + 110;
+    let y = (H - blockH) / 2;
+    b.fillStyle = '#e2e2e2';
+    b.textAlign = 'left';
+    b.textBaseline = 'alphabetic';
+    b.font = '700 300px "Host Grotesk", sans-serif';
+    b.fillText('“', QX - 12, y + 250);
+    y += markH;
+    b.fillStyle = '#111111';
+    b.font = `600 ${qSize}px "Host Grotesk", sans-serif`;
+    lines.forEach(line => {
+      y += qLine;
+      b.fillText(line, QX, y);
+    });
+    if (quote.author) {
+      b.fillStyle = '#6b6b6b';
+      b.font = '400 40px "JetBrains Mono", ui-monospace, monospace';
+      b.fillText(`— ${quote.author}`, QX, y + 100);
+    }
+  } else {
+    b.fillStyle = '#e2e2e2';
+    b.textAlign = 'center';
+    b.textBaseline = 'middle';
+    b.font = '700 400px "Host Grotesk", sans-serif';
+    b.fillText(initials, W / 2, H / 2 - 20);
+    b.fillStyle = '#111111';
+    b.font = '500 50px "Host Grotesk", sans-serif';
+    b.fillText(url, W / 2, H - 132);
+  }
 
   // Strap: the image's width runs along the strap, its height spans the strap's width.
   const SW = logo ? 1500 : 1025;
