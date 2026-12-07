@@ -2,7 +2,7 @@
 
 A smooth, motion-led portfolio built with React and Vite.
 
-- **Hero:** a three-line headline, a subtitle and animated stats (Experience | Projects | Clients). Behind it is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo. On the right hangs a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait.
+- **Hero:** the top half holds a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait, flanked by skeuomorphic app icons (Figma, Claude, Mobbin, Framer, ChatGPT) that hang on thin ropes, swing in a soft breeze and can be grabbed and thrown. The bottom half holds the liquid-glass kicker and a large headline animated with [Split Text](https://reactbits.dev/text-animations/split-text). Behind everything is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo.
 - **Motion:** Lenis smooth scrolling and GSAP drive every animation on one shared frame clock. That covers masked headline reveals, image curtain wipes, parallax, the animated project filter (GSAP Flip), a nav that hides as you scroll down, and magnetic buttons. Visitors with reduced motion turned on get a calm, static version.
 - **Sections:** clients marquee · filterable work grid with a project viewer · about · services · process · testimonials · contact form.
 
@@ -29,6 +29,8 @@ To make a production build, run `npm run build`. The output goes to `dist/`.
 | Colours and fonts | top of `src/styles.css` (`:root`) |
 | Motion timing and easing | `src/lib/motion.js` |
 | Lanyard card layout (mark, handle, back, strap) | `src/lib/cardFaces.js` |
+| Hanging app icons (positions, rope lengths, physics) | `src/components/HangingIcons.jsx` |
+| App icon art | `scripts/app-icons.html`, rendered to `public/icons/` with `scripts/render-icons.cjs` |
 
 Every placeholder is marked `TODO`.
 
@@ -64,4 +66,6 @@ python3 scripts/stylize-card.py cutout.png public/card/card-portrait.webp
 
 ## Credits
 
-The Lanyard and Side Rays components come from [React Bits](https://reactbits.dev) by David Haz. They are used under its license (`src/components/reactbits/LICENSE.md`), which allows using them in a website. Side Rays is unmodified. Lanyard has one local addition: the `clipImage` prop, which prints the logo in `public/brand/` on the strap clip.
+The Lanyard, Side Rays and Split Text components come from [React Bits](https://reactbits.dev) by David Haz. They are used under its license (`src/components/reactbits/LICENSE.md`), which allows using them in a website. Side Rays and Split Text are unmodified. Lanyard has one local addition: the `clipImage` prop, which prints the logo in `public/brand/` on the strap clip.
+
+App logos (Figma, Claude, Framer, OpenAI/ChatGPT, Mobbin) belong to their owners and are shown only to name the tools used. The Figma, Claude and Framer marks come from Simple Icons, the OpenAI mark from SVGL, and the Mobbin mark is a hand trace of its logo.

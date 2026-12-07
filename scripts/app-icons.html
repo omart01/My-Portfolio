@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- Generator for public/icons/*.webp: skeuomorphic camera-body app tiles.
+     Render with scripts/render-icons.cjs (Playwright). -->
+<html><head><style>body{margin:0;background:transparent}svg{display:block}</style></head><body>
+<script>
+const LOGOS = {
+  figma: `<g transform="translate(-19 -28.5)">
+    <path fill="#00B6FF" d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z"/>
+    <path fill="#24CB71" d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0z"/>
+    <path fill="#FF7438" d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19z"/>
+    <path fill="#FF3B3B" d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5z"/>
+    <path fill="#8A55FF" d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5z"/></g>`,
+  claude: `<g transform="scale(2.1) translate(-12 -12)"><path fill="#D97757" stroke="#D97757" stroke-width="0.55" stroke-linejoin="round" d="CLAUDE"/></g>`,
+  framer: `<g transform="scale(2.2) translate(-12 -12)"><path fill="#fff" d="M4 0h16v8h-8zM4 8h8l8 8H4zM4 16h8v8z"/></g>`,
+  chatgpt: `<g transform="scale(0.118) translate(-305.5 -305.5)"><path fill="#fff" fill-rule="evenodd" d="OPENAI"/></g>`,
+  mobbin: `<g transform="scale(0.24) translate(-200 -200)"><path fill="#fff" d="M80 255V195L130 145H195V195L245 145H270V195H320V255H245V230L220 255H165V230L140 255Z"/></g>`,
+};
+// leather tint, jewel colour, glass tint per app
+const LOOK = {
+  figma:   { leather: '#2a2622', jewel: '#8A55FF', glass: '#101014' },
+  claude:  { leather: '#5a3a28', jewel: '#D97757', glass: '#1a1210' },
+  framer:  { leather: '#1d2230', jewel: '#0099FF', glass: '#07080c' },
+  chatgpt: { leather: '#163a30', jewel: '#10A37F', glass: '#06100d' },
+  mobbin:  { leather: '#26262b', jewel: '#f2f2f2', glass: '#050505' },
+};
+function tile(id, logo, l) {
+  return `<svg id="${id}" width="288" height="288" viewBox="0 0 288 288" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <clipPath id="c-${id}"><rect x="16" y="12" width="256" height="256" rx="58"/></clipPath>
+  <filter id="leather-${id}" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="4" seed="${id.length*7}" result="n"/>
+    <feDiffuseLighting in="n" surfaceScale="2.6" lighting-color="#fff" result="lit"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
+    <feFlood flood-color="${l.leather}"/><feComposite in2="lit" operator="arithmetic" k1="1.5" k2="0" k3="0" k4="0"/>
+  </filter>
+  <linearGradient id="plastic-${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#5b5754"/><stop offset=".08" stop-color="#2c2a28"/><stop offset=".6" stop-color="#1a1917"/><stop offset="1" stop-color="#0d0c0b"/>
+  </linearGradient>
+  <linearGradient id="chrome-${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f4f4"/><stop offset=".35" stop-color="#8a8a8a"/><stop offset=".5" stop-color="#d9d9d9"/><stop offset=".7" stop-color="#5c5c5c"/><stop offset="1" stop-color="#bdbdbd"/>
+  </linearGradient>
+  <radialGradient id="glass-${id}" cx=".5" cy=".42" r=".6">
+    <stop offset="0" stop-color="${l.glass}" stop-opacity=".55"/><stop offset=".75" stop-color="${l.glass}"/><stop offset="1" stop-color="#000"/>
+  </radialGradient>
+  <radialGradient id="jewel-${id}" cx=".4" cy=".35" r=".7">
+    <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${l.jewel}"/><stop offset="1" stop-color="${l.jewel}" stop-opacity=".55"/>
+  </radialGradient>
+  <linearGradient id="gloss-${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <filter id="drop-${id}" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000" flood-opacity=".55"/></filter>
+  <filter id="soft-${id}"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<g filter="url(#drop-${id})">
+ <g clip-path="url(#c-${id})">
+  <rect x="16" y="12" width="256" height="256" fill="url(#plastic-${id})"/>
+  <rect x="16" y="86" width="256" height="118" filter="url(#leather-${id})"/>
+  <rect x="16" y="86" width="256" height="3" fill="#000" opacity=".6"/><rect x="16" y="89" width="256" height="1.5" fill="#fff" opacity=".12"/>
+  <rect x="16" y="202" width="256" height="2" fill="#000" opacity=".6"/><rect x="16" y="204" width="256" height="1.5" fill="#fff" opacity=".1"/>
+  <path d="M16 70 Q144 52 272 70 V12 H16Z" fill="url(#gloss-${id})"/>
+ </g>
+ <rect x="17" y="13" width="254" height="254" rx="57" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+ <!-- flash jewel -->
+ <circle cx="144" cy="50" r="19" fill="#0a0a0a"/><circle cx="144" cy="50" r="17" fill="url(#chrome-${id})"/>
+ <circle cx="144" cy="50" r="13" fill="url(#jewel-${id})"/><ellipse cx="139" cy="44" rx="5" ry="3" fill="#fff" opacity=".7"/>
+ <!-- lens -->
+ <circle cx="144" cy="150" r="74" fill="#000" opacity=".55" filter="url(#soft-${id})"/>
+ <circle cx="144" cy="146" r="70" fill="url(#chrome-${id})"/>
+ <circle cx="144" cy="146" r="62" fill="#111"/>
+ <circle cx="144" cy="146" r="60" fill="none" stroke="#3a3a3a" stroke-width="1.5" stroke-dasharray="2 3"/>
+ <circle cx="144" cy="146" r="54" fill="url(#chrome-${id})" transform="rotate(180 144 146)"/>
+ <circle cx="144" cy="146" r="50" fill="url(#glass-${id})"/>
+ <g transform="translate(144 146)">${logo}</g>
+ <ellipse cx="128" cy="118" rx="26" ry="14" fill="#fff" opacity=".22" transform="rotate(-28 128 118)"/>
+ <circle cx="166" cy="170" r="5" fill="#fff" opacity=".12"/>
+</g></svg>`;
+}
+Promise.all([
+  fetch('claude.path').then(r => r.text()),
+  fetch('openai.path').then(r => r.text()),
+]).then(([claude, openai]) => {
+  LOGOS.claude = LOGOS.claude.replace('CLAUDE', claude.trim());
+  LOGOS.chatgpt = LOGOS.chatgpt.replace('OPENAI', openai.trim());
+  document.body.innerHTML = Object.keys(LOGOS).map(k => tile(k, LOGOS[k], LOOK[k])).join('');
+  document.body.dataset.ready = '1';
+});
+</script></body></html>

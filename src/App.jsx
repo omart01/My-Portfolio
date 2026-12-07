@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Nav from './components/Nav';
 import Hero from './components/Hero';
 import Work from './components/Work';
 import ProjectViewer from './components/ProjectViewer';
@@ -104,7 +103,6 @@ export default function App() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <Nav />
       <main id="main">
         <Hero />
         <Clients />

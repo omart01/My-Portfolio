@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SideRays from './reactbits/SideRays';
 import Lanyard from './reactbits/Lanyard';
+import SplitText from './reactbits/SplitText';
+import HangingIcons from './HangingIcons';
 import { site } from '../data/site';
 import { buildCardFaces } from '../lib/cardFaces';
 import { gsap, EASE, prefersReducedMotion } from '../lib/motion';
@@ -8,8 +10,6 @@ import { gsap, EASE, prefersReducedMotion } from '../lib/motion';
 export default function Hero() {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
-  const [grabbed, setGrabbed] = useState(false);
-  // Desktop: the lanyard canvas spans the whole hero (so the card never clips) and hangs on the right.
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 901px)').matches);
 
   useEffect(() => {
@@ -38,35 +38,15 @@ export default function Hero() {
     return () => urls && Object.values(urls).forEach(u => URL.revokeObjectURL(u));
   }, []);
 
-  // Intro: lines rise out of masks, then copy and stats follow, numbers count up.
+  // Intro: the kicker floats in; the headline is animated by SplitText.
   useEffect(() => {
-    const el = root.current;
-    const counters = el.querySelectorAll('[data-count]');
-    if (prefersReducedMotion()) {
-      counters.forEach(c => (c.textContent = c.dataset.count));
-      return undefined;
-    }
-    let ctx;
-    let cancelled = false;
-    document.fonts.ready.then(() => {
-      if (cancelled) return;
-      ctx = gsap.context(() => {
-        const tl = gsap.timeline({ defaults: { ease: EASE.out } });
-        tl.to('[data-hero="badge"]', { autoAlpha: 1, y: 0, duration: 1 }, 0.15)
-          .to('[data-hero="line"]', { y: 0, yPercent: 0, duration: 1.3, stagger: 0.035 }, 0.25)
-          .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.08 }, 0.75)
-          .to('[data-hero="stat"]', { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09 }, 0.9)
-          .to('[data-hero="divider"]', { scaleY: 1, duration: 1, stagger: 0.09, ease: EASE.inOut }, 1);
-        counters.forEach((c, i) => {
-          const n = { v: 0 };
-          tl.to(n, { v: +c.dataset.count, duration: 1.8, ease: 'power3.out', onUpdate: () => (c.textContent = Math.round(n.v)) }, 1 + i * 0.09);
-        });
-      }, el);
-    });
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
+    if (prefersReducedMotion()) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.timeline({ defaults: { ease: EASE.out } })
+        .to('[data-hero="badge"]', { autoAlpha: 1, y: 0, duration: 1.1 }, 0.2)
+        .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2 }, 1.4);
+    }, root);
+    return () => ctx.revert();
   }, []);
 
   // Liquid glass: the light hotspot follows the pointer across the kicker.
@@ -90,67 +70,49 @@ export default function Hero() {
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
 
-      <div className="hero__inner">
-        <div className="hero__copy">
-          <p className="hero__badge glass" data-hero="badge" onPointerMove={moveGlare}>
-            <span className="glass__refract" aria-hidden="true" />
-            <span className="pulse" />
-            <span className="glass__label">{site.available}</span>
+      {/* Top: lanyard (canvas spans the hero so the card never clips) + hanging tools */}
+      <div className="hero__lanyard">
+        {faces && (
+          <Lanyard
+            frontImage={faces.front}
+            backImage={faces.back}
+            strapImage={faces.strap}
+            clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
+            clipImageScale={0.82}
+            metal="graphite"
+            size={wide ? 0.31 : 0.3}
+            strapLength={wide ? 0.2 : 0.35}
+            anchor="center"
+          />
+        )}
+      </div>
+      <HangingIcons wide={wide} />
+
+      {/* Bottom: kicker + headline */}
+      <div className="hero__copy">
+        <p className="hero__badge glass" data-hero="badge" onPointerMove={moveGlare}>
+          <span className="glass__refract" aria-hidden="true" />
+          <span className="pulse" />
+          <span className="glass__label">{site.available}</span>
+        </p>
+        <SplitText
+          tag="h1"
+          text={site.headline}
+          className="hero__title"
+          splitType="chars"
+          delay={22}
+          duration={1.1}
+          ease="expo.out"
+          from={{ opacity: 0, y: 60 }}
+          to={{ opacity: 1, y: 0 }}
+          trigger="load"
+          textAlign="center"
+        />
+        {site.subtitle && (
+          <p className="hero__sub" data-hero="fade">
+            {site.subtitle}
           </p>
-
-          {/* 1. Headline */}
-          <h1 className="hero__title" aria-label={site.headline}>
-            {site.headline.split(' ').map((word, i) => (
-              <Fragment key={i}>
-                <span className="mask" aria-hidden="true">
-                  <span className="mask__inner" data-hero="line">{word}</span>
-                </span>{' '}
-              </Fragment>
-            ))}
-          </h1>
-
-          {/* 2. Subtitle */}
-          {site.subtitle && (
-            <p className="hero__sub" data-hero="fade">
-              {site.subtitle}
-            </p>
-          )}
-
-          {/* 3. Experience | Projects | Clients */}
-          <ul className="stats">
-            {site.stats.map((s, i) => (
-              <li key={s.label} className="stats__item">
-                {i > 0 && <span className="stats__divider" data-hero="divider" aria-hidden="true" />}
-                <div data-hero="stat">
-                  <strong className="stats__value">
-                    <span data-count={s.value}>0</span>
-                    <span className="stats__suffix">{s.suffix}</span>
-                  </strong>
-                  <span className="stats__label">{s.label}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* 4. Lanyard */}
-        <div className="hero__lanyard" onPointerDown={() => setGrabbed(true)}>
-          {faces && (
-            <Lanyard
-              frontImage={faces.front}
-              backImage={faces.back}
-              strapImage={faces.strap}
-              clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
-              clipImageScale={0.82}
-              metal="graphite"
-              size={0.5}
-              anchor={wide ? 'right' : 'center'}
-            />
-          )}
-          <span className={`hero__hint${grabbed ? ' is-hidden' : ''}`} aria-hidden="true">
-            Grab the card
-          </span>
-        </div>
+        )}
       </div>
 
       <a href="#work" className="hero__scroll" data-hero="fade" aria-label="Scroll to work">
