@@ -38,34 +38,18 @@ export default function Hero() {
     return () => urls && Object.values(urls).forEach(u => URL.revokeObjectURL(u));
   }, []);
 
-  // Intro: the kicker floats in; the headline is animated by SplitText.
+  // Intro: the headline is animated by SplitText; the scroll cue fades in after it.
   useEffect(() => {
     if (prefersReducedMotion()) return undefined;
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: EASE.out } })
-        .to('[data-hero="badge"]', { autoAlpha: 1, y: 0, duration: 1.1 }, 0.2)
         .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2 }, 1.4);
     }, root);
     return () => ctx.revert();
   }, []);
 
-  // Liquid glass: the light hotspot follows the pointer across the kicker.
-  const moveGlare = e => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-    e.currentTarget.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
-  };
-
   return (
     <section className="hero" id="top" ref={root}>
-      {/* Refraction map for the liquid-glass kicker (applied where the browser supports SVG backdrop filters). */}
-      <svg className="sr-only" aria-hidden="true" focusable="false">
-        <filter id="liquid-glass" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="4" result="noise" />
-          <feGaussianBlur in="noise" stdDeviation="2" result="soft" />
-          <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
       <div className="hero__bg" aria-hidden="true">
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
@@ -88,13 +72,8 @@ export default function Hero() {
       </div>
       <HangingIcons wide={wide} />
 
-      {/* Bottom: kicker + headline */}
+      {/* Bottom: headline */}
       <div className="hero__copy">
-        <p className="hero__badge glass" data-hero="badge" onPointerMove={moveGlare}>
-          <span className="glass__refract" aria-hidden="true" />
-          <span className="pulse" />
-          <span className="glass__label">{site.available}</span>
-        </p>
         <SplitText
           tag="h1"
           text={site.headline}
