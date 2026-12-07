@@ -1,5 +1,6 @@
 // Lanyard by React Bits (https://reactbits.dev), from DavidHDev/react-bits; see src/components/reactbits/LICENSE.md.
-// Local addition: optional `clipImage` / `clipImageScale` props print a logo on both faces of the strap clip.
+// Local additions: optional `clipImage` / `clipImageScale` props print a logo on both faces of the strap clip;
+// optional `onInteract` reports hover, grab, pull distance (px) and release.
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -726,6 +727,7 @@ const Lanyard = ({
   breeze = 0.5,
   interactive = true,
   intro = true,
+  onInteract, // local addition: (type: 'hover' | 'grab' | 'pull' | 'release', value) => void
   className = '',
   style
 }) => {
@@ -755,7 +757,8 @@ const Lanyard = ({
     elasticity,
     breeze,
     interactive,
-    intro
+    intro,
+    onInteract
   };
 
   useEffect(() => {
@@ -918,6 +921,7 @@ const Lanyard = ({
     let placed = false;
     let hovering = false;
     let press = null;
+    let grabStart = null;
     let imageToken = 0;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -1261,6 +1265,8 @@ const Lanyard = ({
         target: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
+      grabStart = { x: event.clientX, y: event.clientY };
+      settingsRef.current.onInteract?.('grab');
       canvas.setPointerCapture?.(event.pointerId);
       setCursor('grabbing');
       event.preventDefault();
@@ -1273,17 +1279,22 @@ const Lanyard = ({
       if (sim.grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
         raycaster.ray.at(sim.grab.reach, sim.grab.target);
+        if (grabStart) settingsRef.current.onInteract?.('pull', Math.hypot(event.clientX - grabStart.x, event.clientY - grabStart.y));
         start();
         return;
       }
       if (event.pointerType === 'touch') return;
-      hovering = !!pickCard();
+      const over = !!pickCard();
+      if (over !== hovering) settingsRef.current.onInteract?.('hover', over);
+      hovering = over;
       setCursor(hovering ? 'grab' : '');
     };
 
     const onPointerUp = event => {
       if (!sim.grab) return;
       sim.grab = null;
+      grabStart = null;
+      settingsRef.current.onInteract?.('release');
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
       press = null;
       canvas.releasePointerCapture?.(event.pointerId);

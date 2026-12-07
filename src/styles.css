@@ -94,3 +94,22 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .hang { --icon: 38px; }
   .hero__title { font-size: clamp(38px, 10.8vw, 60px); max-width: 11em; }
 }
+
+/* ========== Onboarding (starting screen) ========== */
+.onboarding {
+  position: fixed; inset: 0; z-index: 5; pointer-events: none; /* the lanyard underneath stays grabbable */
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 0 var(--pad) clamp(40px, 7svh, 88px); text-align: center;
+}
+.hello { width: min(92vw, 860px); height: auto; overflow: visible; }
+.hello__text {
+  fill: #fff; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; /* even, monoline weight */
+  font-family: 'Sacramento', cursive; font-size: 168px;
+}
+.hello__text--ar { font-family: 'Aref Ruqaa', serif; font-size: 112px; stroke-width: 1; }
+.onboarding__hint {
+  margin: 4px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted);
+  transition: color 0.5s ease, opacity 0.5s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.onboarding.is-hover .onboarding__hint { color: var(--text); transform: translateY(-2px); }
+.onboarding.is-grab .onboarding__hint { color: var(--text); opacity: 0.55; transform: translateY(4px); }

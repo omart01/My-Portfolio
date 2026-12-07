@@ -18,7 +18,8 @@ const useMedia = query => {
   return match;
 };
 
-export default function Hero() {
+// `entered`: false while the onboarding screen is up; the headline and icons enter once it is true.
+export default function Hero({ entered = true, onLanyard }) {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
   const wide = useMedia('(min-width: 901px)');
@@ -44,16 +45,16 @@ export default function Hero() {
     return () => urls && Object.values(urls).forEach(u => URL.revokeObjectURL(u));
   }, []);
 
-  // Intro: the headline is animated by SplitText; the scroll cue fades in after it.
+  // Intro: the headline is animated by SplitText; the body copy fades in after it.
   useEffect(() => {
-    if (prefersReducedMotion()) return undefined;
+    if (!entered || prefersReducedMotion()) return undefined;
     const ctx = gsap.context(() => {
       gsap.timeline({ defaults: { ease: EASE.out } })
         .to('[data-hero="intro"]', { autoAlpha: 1, y: 0, duration: 1.1 }, 0.1)
         .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2 }, 1.4);
     }, root);
     return () => ctx.revert();
-  }, []);
+  }, [entered]);
 
   return (
     <section className="hero" id="top" ref={root}>
@@ -77,40 +78,42 @@ export default function Hero() {
             elasticity={0.32}
             breeze={0.35}
             anchor="center"
+            onInteract={onLanyard}
           />
         )}
       </div>
-      <HangingIcons wide={wide} />
+      {entered && <HangingIcons wide={wide} />}
 
       {/* Bottom: headline on the left, body copy on the right */}
-      <div className="hero__copy">
-        <div className="hero__lead">
-          {site.intro && (
-          <p className="hero__intro" data-hero="intro">
-            {site.intro}
-          </p>
-        )}
-        <SplitText
-          tag="h1"
-          text={site.headline}
-          className="hero__title"
-          splitType="chars"
-          delay={22}
-          duration={1.1}
-          ease="expo.out"
-          from={{ opacity: 0, y: 60 }}
-          to={{ opacity: 1, y: 0 }}
-          trigger="load"
-          textAlign="left"
-        />
+      {entered && (
+        <div className="hero__copy">
+          <div className="hero__lead">
+            {site.intro && (
+              <p className="hero__intro" data-hero="intro">
+                {site.intro}
+              </p>
+            )}
+            <SplitText
+              tag="h1"
+              text={site.headline}
+              className="hero__title"
+              splitType="chars"
+              delay={22}
+              duration={1.1}
+              ease="expo.out"
+              from={{ opacity: 0, y: 60 }}
+              to={{ opacity: 1, y: 0 }}
+              trigger="load"
+              textAlign="left"
+            />
+          </div>
+          {site.subtitle && (
+            <p className="hero__sub" data-hero="fade">
+              {site.subtitle}
+            </p>
+          )}
         </div>
-        {site.subtitle && (
-          <p className="hero__sub" data-hero="fade">
-            {site.subtitle}
-          </p>
-        )}
-      </div>
-
+      )}
     </section>
   );
 }
