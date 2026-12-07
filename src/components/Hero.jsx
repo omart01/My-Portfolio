@@ -25,6 +25,7 @@ export default function Hero() {
       portrait: `${import.meta.env.BASE_URL}card/card-portrait.webp`,
       strapLogo: `${import.meta.env.BASE_URL}brand/logo-white.png`,
       initials: site.initials,
+      role: site.cardRole,
       handle: site.handle,
       url: site.url
     })

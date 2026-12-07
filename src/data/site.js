@@ -6,7 +6,8 @@
 export const site = {
   name: 'Your Name', // TODO
   initials: 'YN', // TODO: printed on the card, card back and strap
-  handle: '@yourhandle', // TODO: printed top-right on the lanyard card
+  handle: '@Cyshield', // printed top-right on the lanyard card
+  cardRole: 'Product Designer', // printed top-left on the lanyard card
   role: 'Product Designer',
   location: 'Your City', // TODO
   email: 'hello@example.com', // TODO

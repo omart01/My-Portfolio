@@ -1,5 +1,5 @@
 // Builds the lanyard card art in the same layout as the React Bits demo card:
-// front = illustrated portrait on white, light-grey mark top-left, mono handle top-right
+// front = illustrated portrait on white, mono role top-left, mono handle top-right
 // back  = large light-grey mark in the centre, site URL at the bottom
 // strap = black band with the logo running along its length (repeats along the strap);
 //         falls back to the initials when no logo is given
@@ -22,7 +22,7 @@ const canvas = (w, h) => {
 
 const toUrl = c => new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/png'));
 
-export async function buildCardFaces({ portrait, initials, handle, url, strapLogo }) {
+export async function buildCardFaces({ portrait, initials, role, handle, url, strapLogo }) {
   await Promise.all([
     document.fonts.load('700 100px "Host Grotesk"'),
     document.fonts.load('400 40px "JetBrains Mono"'),
@@ -36,12 +36,19 @@ export async function buildCardFaces({ portrait, initials, handle, url, strapLog
   // Front
   const [front, f] = canvas(W, H);
   f.drawImage(photo, 0, 0, W, H);
-  f.fillStyle = '#dedede';
-  f.font = '700 150px "Host Grotesk", sans-serif';
-  f.textBaseline = 'alphabetic';
-  f.fillText(initials, 78, 238);
+  // Role (left) and handle (right) share one line and one size, each kept clear of the punch slot.
+  const mono = size => `400 ${size}px "JetBrains Mono", ui-monospace, monospace`;
+  const room = W / 2 - 84 - 140; // from the card edge margin to the slot's edge, with a gap
+  f.font = mono(100);
+  const widest = Math.max(f.measureText(role || '').width, f.measureText(handle || '').width);
+  const size = Math.min(46, Math.floor((100 * room) / Math.max(widest, 1)));
+  f.font = mono(size);
   f.fillStyle = '#111111';
-  f.font = '400 46px "JetBrains Mono", ui-monospace, monospace';
+  f.textBaseline = 'alphabetic';
+  if (role) {
+    f.textAlign = 'left';
+    f.fillText(role, 84, 118);
+  }
   f.textAlign = 'right';
   f.fillText(handle, W - 84, 118);
 
