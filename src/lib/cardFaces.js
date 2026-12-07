@@ -1,7 +1,8 @@
 // Builds the lanyard card art in the same layout as the React Bits demo card:
 // front = illustrated portrait on white, light-grey mark top-left, mono handle top-right
 // back  = large light-grey mark in the centre, site URL at the bottom
-// strap = black band with the white mark in the middle (repeats along the strap)
+// strap = black band with the logo running along its length (repeats along the strap);
+//         falls back to the initials when no logo is given
 
 const loadImage = src =>
   new Promise((resolve, reject) => {
@@ -21,14 +22,14 @@ const canvas = (w, h) => {
 
 const toUrl = c => new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/png'));
 
-export async function buildCardFaces({ portrait, initials, handle, url }) {
+export async function buildCardFaces({ portrait, initials, handle, url, strapLogo }) {
   await Promise.all([
     document.fonts.load('700 100px "Host Grotesk"'),
     document.fonts.load('400 40px "JetBrains Mono"'),
     document.fonts.load('500 40px "Host Grotesk"')
   ]).catch(() => {});
 
-  const photo = await loadImage(portrait);
+  const [photo, logo] = await Promise.all([loadImage(portrait), strapLogo ? loadImage(strapLogo).catch(() => null) : null]);
   const W = 1024;
   const H = 1440;
 
@@ -57,15 +58,22 @@ export async function buildCardFaces({ portrait, initials, handle, url }) {
   b.font = '500 50px "Host Grotesk", sans-serif';
   b.fillText(url, W / 2, H - 132);
 
-  // Strap
-  const [strap, s] = canvas(1025, 250);
+  // Strap: the image's width runs along the strap, its height spans the strap's width.
+  const SW = logo ? 1500 : 1025;
+  const [strap, s] = canvas(SW, 250);
   s.fillStyle = '#0b0b0d';
-  s.fillRect(0, 0, 1025, 250);
-  s.fillStyle = '#ffffff';
-  s.textAlign = 'center';
-  s.textBaseline = 'middle';
-  s.font = '700 112px "Host Grotesk", sans-serif';
-  s.fillText(initials, 512, 132);
+  s.fillRect(0, 0, SW, 250);
+  if (logo) {
+    const h = 74; // logo height as a share of the 250px strap width
+    const w = (logo.width / logo.height) * h;
+    s.drawImage(logo, (SW - w) / 2, (250 - h) / 2, w, h);
+  } else {
+    s.fillStyle = '#ffffff';
+    s.textAlign = 'center';
+    s.textBaseline = 'middle';
+    s.font = '700 112px "Host Grotesk", sans-serif';
+    s.fillText(initials, SW / 2, 132);
+  }
 
   const [frontUrl, backUrl, strapUrl] = await Promise.all([toUrl(front), toUrl(back), toUrl(strap)]);
   return { front: frontUrl, back: backUrl, strap: strapUrl };

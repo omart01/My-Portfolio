@@ -9,10 +9,25 @@ export default function Hero() {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
   const [grabbed, setGrabbed] = useState(false);
+  // Desktop: the lanyard canvas spans the whole hero (so the card never clips) and hangs on the right.
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 901px)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 901px)');
+    const onChange = e => setWide(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     let urls;
-    buildCardFaces({ portrait: `${import.meta.env.BASE_URL}card/card-portrait.webp`, initials: site.initials, handle: site.handle, url: site.url })
+    buildCardFaces({
+      portrait: `${import.meta.env.BASE_URL}card/card-portrait.webp`,
+      strapLogo: `${import.meta.env.BASE_URL}brand/logo-white.png`,
+      initials: site.initials,
+      handle: site.handle,
+      url: site.url
+    })
       .then(f => {
         urls = f;
         setFaces(f);
@@ -127,7 +142,7 @@ export default function Hero() {
               clipImageScale={0.82}
               metal="graphite"
               size={0.5}
-              anchor="center"
+              anchor={wide ? 'right' : 'center'}
             />
           )}
           <span className={`hero__hint${grabbed ? ' is-hidden' : ''}`} aria-hidden="true">

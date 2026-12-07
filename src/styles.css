@@ -177,7 +177,8 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 .stats__suffix { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stats__label { color: var(--muted); font-size: 14px; white-space: nowrap; }
 
-.hero__lanyard { position: absolute; inset: 0 0 0 44%; z-index: 0; }
+.hero__lanyard { position: absolute; inset: 0; z-index: 0; }
+.hero__hint { left: 73% !important; }
 .hero__lanyard .lanyard { position: absolute; inset: 0; }
 .hero__hint {
   position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
@@ -354,6 +355,7 @@ h3 { font-size: 22px; letter-spacing: -0.01em; }
 
   .hero { min-height: auto; }
   .hero__inner { grid-template-columns: 1fr; gap: 0; }
+  .hero__hint { left: 50% !important; }
   .hero__lanyard { position: relative; inset: auto; order: -1; height: 64svh; margin: 0 calc(var(--pad) * -1); }
   .hero__copy { padding-block: 0 96px; }
   .hero__scroll { display: none; }
