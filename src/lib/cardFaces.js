@@ -36,22 +36,42 @@ export async function buildCardFaces({ portrait, initials, role, handle, url, st
   // Front
   const [front, f] = canvas(W, H);
   f.drawImage(photo, 0, 0, W, H);
-  // Role (left) and handle (right) share one line and one size, set below the punch slot.
+  // Role (left) and handle (right) sit beside the punch slot at the original size.
+  // Tight side margins give them room; the role wraps onto a second line if it still doesn't fit.
   const mono = size => `400 ${size}px "JetBrains Mono", ui-monospace, monospace`;
-  const LABEL_Y = 196; // baseline, below the slot (slot ends ~y 105)
-  const room = W / 2 - 84 - 24; // half the card minus the edge margin and a centre gap
-  f.font = mono(100);
-  const widest = Math.max(f.measureText(role || '').width, f.measureText(handle || '').width);
-  const size = Math.min(56, Math.floor((100 * room) / Math.max(widest, 1)));
-  f.font = mono(size);
+  const SIZE = 46;
+  const LINE = 52; // line height for a wrapped role
+  const TOP = 118; // first baseline, level with the slot
+  const MARGIN = 44; // from the card edge
+  const room = W / 2 - 112 - 22 - MARGIN; // card centre minus half the slot, a gap, and the margin
+  f.font = mono(SIZE);
   f.fillStyle = '#111111';
   f.textBaseline = 'alphabetic';
+  const fit = text => {
+    // one line if it fits, otherwise break between words; shrink only if a single word is too wide
+    if (f.measureText(text).width <= room) return { lines: [text], size: SIZE };
+    const lines = [];
+    for (const word of text.split(' ')) {
+      const next = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && f.measureText(next).width <= room) lines[lines.length - 1] = next;
+      else lines.push(word);
+    }
+    const widest = Math.max(...lines.map(l => f.measureText(l).width));
+    return { lines, size: Math.min(SIZE, Math.floor((SIZE * room) / widest)) };
+  };
   if (role) {
+    const { lines, size } = fit(role);
+    f.font = mono(size);
     f.textAlign = 'left';
-    f.fillText(role, 84, LABEL_Y);
+    lines.forEach((line, i) => f.fillText(line, MARGIN, TOP + i * LINE));
   }
-  f.textAlign = 'right';
-  f.fillText(handle, W - 84, LABEL_Y);
+  if (handle) {
+    f.font = mono(SIZE);
+    const size = Math.min(SIZE, Math.floor((SIZE * room) / Math.max(f.measureText(handle).width, 1)));
+    f.font = mono(size);
+    f.textAlign = 'right';
+    f.fillText(handle, W - MARGIN, TOP);
+  }
 
   // Back
   const [back, b] = canvas(W, H);
