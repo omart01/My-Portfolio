@@ -52,16 +52,33 @@ export default function Hero() {
     };
   }, []);
 
+  // Liquid glass: the light hotspot follows the pointer across the kicker.
+  const moveGlare = e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+    e.currentTarget.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+
   return (
     <section className="hero" id="top" ref={root}>
+      {/* Refraction map for the liquid-glass kicker (applied where the browser supports SVG backdrop filters). */}
+      <svg className="sr-only" aria-hidden="true" focusable="false">
+        <filter id="liquid-glass" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.008 0.03" numOctaves="2" seed="4" result="noise" />
+          <feGaussianBlur in="noise" stdDeviation="2" result="soft" />
+          <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       <div className="hero__bg" aria-hidden="true">
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
 
       <div className="hero__inner">
         <div className="hero__copy">
-          <p className="hero__badge" data-hero="badge">
-            <span className="pulse" /> {site.available}
+          <p className="hero__badge glass" data-hero="badge" onPointerMove={moveGlare}>
+            <span className="glass__refract" aria-hidden="true" />
+            <span className="pulse" />
+            <span className="glass__label">{site.available}</span>
           </p>
 
           {/* 1. Headline */}
