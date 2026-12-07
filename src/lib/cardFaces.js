@@ -22,7 +22,7 @@ const canvas = (w, h) => {
 
 const toUrl = c => new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/png'));
 
-export async function buildCardFaces({ portrait, initials, role, handle, url, strapLogo }) {
+export async function buildCardFaces({ portrait, name, initials, role, handle, url, strapLogo }) {
   await Promise.all([
     document.fonts.load('700 100px "Host Grotesk"'),
     document.fonts.load('400 40px "JetBrains Mono"'),
@@ -71,6 +71,21 @@ export async function buildCardFaces({ portrait, initials, role, handle, url, st
     f.font = mono(size);
     f.textAlign = 'right';
     f.fillText(handle, W - MARGIN, TOP);
+  }
+
+  // Name, in white on the dark sweater at the bottom of the card
+  if (name) {
+    f.font = '700 100px "Host Grotesk", sans-serif';
+    const nameSize = Math.min(100, Math.floor((100 * (W - 2 * MARGIN - 40)) / f.measureText(name).width));
+    f.font = `700 ${nameSize}px "Host Grotesk", sans-serif`;
+    f.textAlign = 'center';
+    f.textBaseline = 'alphabetic';
+    f.fillStyle = '#ffffff';
+    f.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    f.shadowBlur = 18;
+    f.fillText(name, W / 2, H - 92);
+    f.shadowColor = 'transparent';
+    f.shadowBlur = 0;
   }
 
   // Back

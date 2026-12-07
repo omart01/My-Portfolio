@@ -24,6 +24,7 @@ export default function Hero() {
     buildCardFaces({
       portrait: `${import.meta.env.BASE_URL}card/card-portrait.webp`,
       strapLogo: `${import.meta.env.BASE_URL}brand/logo-white.png`,
+      name: site.name,
       initials: site.initials,
       role: site.cardRole,
       handle: site.handle,

@@ -4,8 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 
 export const site = {
-  name: 'Your Name', // TODO
-  initials: 'YN', // TODO: printed on the card, card back and strap
+  name: 'Omar Khaled',
+  initials: 'OK', // printed on the back of the card
   handle: '@Cyshield', // printed top-right on the lanyard card
   cardRole: 'Product Designer', // printed top-left on the lanyard card
   role: 'Product Designer',
