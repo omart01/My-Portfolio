@@ -23,6 +23,7 @@ export default function Hero() {
   const [faces, setFaces] = useState(null);
   const wide = useMedia('(min-width: 901px)');
   const short = useMedia('(max-height: 800px)'); // shorter laptop screens: smaller card so it clears the copy
+  const mid = useMedia('(max-width: 1100px)'); // copy stacks here, so the card has less room
 
   useEffect(() => {
     let urls;
@@ -70,8 +71,8 @@ export default function Hero() {
             clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
             clipImageScale={0.82}
             metal="graphite"
-            size={wide ? (short ? 0.38 : 0.44) : 0.37}
-            strapLength={wide ? 0.15 : 0.38}
+            size={wide ? (mid ? (short ? 0.36 : 0.4) : short ? 0.42 : 0.5) : short ? 0.35 : 0.39}
+            strapLength={wide ? 0.15 : 0.28}
             damping={0.68}
             elasticity={0.32}
             breeze={0.35}

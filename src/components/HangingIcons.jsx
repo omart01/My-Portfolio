@@ -29,11 +29,11 @@ const LAYOUT = {
     chatgpt: { x: 0.85, len: 0.32 }
   },
   narrow: {
-    figma: { x: 0.06, len: 0.11 },
-    chatgpt: { x: 0.125, len: 0.36 },
-    claude: { x: 0.19, len: 0.22 },
-    mobbin: { x: 0.83, len: 0.28 },
-    framer: { x: 0.94, len: 0.13 }
+    figma: { x: 0.05, len: 0.11 },
+    chatgpt: { x: 0.105, len: 0.34 },
+    claude: { x: 0.16, len: 0.2 },
+    mobbin: { x: 0.85, len: 0.27 },
+    framer: { x: 0.95, len: 0.12 }
   }
 };
 
