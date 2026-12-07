@@ -15,7 +15,7 @@ export const site = {
   available: 'Available for new ideas',
 
   // Hero (sketch: 1 headline, 2 subtitle, 3 stats, 4 lanyard)
-  headline: 'A Product Designer shaping digital experiences through thoughtful design and technology.',
+  headline: 'Designing digital experiences that matter.',
   subtitle: '', // optional: leave empty to hide
   stats: [
     { value: 4, suffix: '+', label: 'Years experience' },
