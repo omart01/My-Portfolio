@@ -70,7 +70,7 @@ export default function Hero() {
             clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
             clipImageScale={0.82}
             metal="graphite"
-            size={wide ? (short ? 0.36 : 0.4) : 0.37}
+            size={wide ? (short ? 0.38 : 0.44) : 0.37}
             strapLength={wide ? 0.15 : 0.38}
             damping={0.68}
             elasticity={0.32}
@@ -81,9 +81,10 @@ export default function Hero() {
       </div>
       <HangingIcons wide={wide} />
 
-      {/* Bottom: intro line + headline */}
+      {/* Bottom: headline on the left, body copy on the right */}
       <div className="hero__copy">
-        {site.intro && (
+        <div className="hero__lead">
+          {site.intro && (
           <p className="hero__intro" data-hero="intro">
             {site.intro}
           </p>
@@ -99,8 +100,9 @@ export default function Hero() {
           from={{ opacity: 0, y: 60 }}
           to={{ opacity: 1, y: 0 }}
           trigger="load"
-          textAlign="center"
+          textAlign="left"
         />
+        </div>
         {site.subtitle && (
           <p className="hero__sub" data-hero="fade">
             {site.subtitle}

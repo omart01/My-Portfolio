@@ -2,7 +2,7 @@
 
 A smooth, motion-led portfolio built with React and Vite.
 
-- **Hero:** the top half holds a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait, flanked by skeuomorphic app icons (Figma, Claude, Mobbin, Framer, ChatGPT) that hang on thin ropes, swing in a soft breeze and can be grabbed and thrown. The bottom half holds a large headline animated with [Split Text](https://reactbits.dev/text-animations/split-text). Behind everything is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo.
+- **Hero:** the top half holds a draggable 3D [Lanyard](https://reactbits.dev/components/lanyard) badge with your portrait, flanked by skeuomorphic app icons (Figma, Claude, Mobbin, Framer, ChatGPT) that hang on thin ropes, swing in a soft breeze and can be grabbed and thrown. The bottom half has the headline on the left, animated with [Split Text](https://reactbits.dev/text-animations/split-text), and a short intro paragraph on the right. Behind everything is the [Side Rays](https://reactbits.dev/backgrounds/side-rays) background in emerald and indigo.
 - **Motion:** Lenis smooth scrolling and GSAP drive every animation on one shared frame clock. That covers masked headline reveals, image curtain wipes, parallax, the animated project filter (GSAP Flip), a nav that hides as you scroll down, and magnetic buttons. Visitors with reduced motion turned on get a calm, static version.
 - **Sections:** clients marquee · filterable work grid with a project viewer · about · services · process · testimonials · contact form.
 

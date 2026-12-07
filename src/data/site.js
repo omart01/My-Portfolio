@@ -16,9 +16,11 @@ export const site = {
   available: 'Available for new ideas',
 
   // Hero (sketch: 1 headline, 2 subtitle, 3 stats, 4 lanyard)
-  intro: 'That’s me Omar Khaled ✌🏻', // line above the headline
+  intro: '', // optional small line above the headline
   headline: 'Designing digital experiences that matter.',
-  subtitle: '', // optional: leave empty to hide
+  // Body copy on the right of the headline (leave empty to hide)
+  subtitle:
+    'I’m Omar Khaled, a Product Designer turning complex ideas into intuitive digital experiences through thoughtful design, user-centered thinking, and technology.',
   stats: [
     { value: 4, suffix: '+', label: 'Years experience' },
     { value: 13, suffix: '+', label: 'Projects' },
