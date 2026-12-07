@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import SideRays from './reactbits/SideRays';
 import Lanyard from './reactbits/Lanyard';
 import { site } from '../data/site';
@@ -36,7 +36,7 @@ export default function Hero() {
       ctx = gsap.context(() => {
         const tl = gsap.timeline({ defaults: { ease: EASE.out } });
         tl.to('[data-hero="badge"]', { autoAlpha: 1, y: 0, duration: 1 }, 0.15)
-          .to('[data-hero="line"]', { y: 0, yPercent: 0, duration: 1.4, stagger: 0.1 }, 0.25)
+          .to('[data-hero="line"]', { y: 0, yPercent: 0, duration: 1.3, stagger: 0.035 }, 0.25)
           .to('[data-hero="fade"]', { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.08 }, 0.75)
           .to('[data-hero="stat"]', { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.09 }, 0.9)
           .to('[data-hero="divider"]', { scaleY: 1, duration: 1, stagger: 0.09, ease: EASE.inOut }, 1);
@@ -65,11 +65,13 @@ export default function Hero() {
           </p>
 
           {/* 1. Headline */}
-          <h1 className="hero__title">
-            {site.headline.map(line => (
-              <span className="mask" key={line}>
-                <span className="mask__inner" data-hero="line">{line}</span>
-              </span>
+          <h1 className="hero__title" aria-label={site.headline}>
+            {site.headline.split(' ').map((word, i) => (
+              <Fragment key={i}>
+                <span className="mask" aria-hidden="true">
+                  <span className="mask__inner" data-hero="line">{word}</span>
+                </span>{' '}
+              </Fragment>
             ))}
           </h1>
 

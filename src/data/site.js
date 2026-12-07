@@ -7,21 +7,19 @@ export const site = {
   name: 'Your Name', // TODO
   initials: 'YN', // TODO: printed on the card, card back and strap
   handle: '@yourhandle', // TODO: printed top-right on the lanyard card
-  role: 'Visual Designer',
+  role: 'Product Designer',
   location: 'Your City', // TODO
   email: 'hello@example.com', // TODO
   url: 'yourname.com', // TODO: printed on the back of the card
-  available: 'Available for new projects',
+  available: 'Available for new ideas',
 
   // Hero (sketch: 1 headline, 2 subtitle, 3 stats, 4 lanyard)
-  headline: ['Visuals that make', 'brands impossible', 'to ignore.'],
-  subtitle:
-    'Visual designer & creative director crafting brand identities, motion and campaign visuals for ambitious teams.',
+  headline: 'A Product Designer shaping digital experiences through thoughtful design and technology.',
+  subtitle: '', // optional: leave empty to hide
   stats: [
-    // TODO: replace with your real numbers
-    { value: 5, suffix: '+', label: 'Years experience' },
-    { value: 80, suffix: '+', label: 'Projects delivered' },
-    { value: 40, suffix: '+', label: 'Happy clients' }
+    { value: 4, suffix: '+', label: 'Years experience' },
+    { value: 13, suffix: '+', label: 'Projects' },
+    { value: 6, suffix: '+', label: 'Companies' }
   ],
 
   clients: ['Client One', 'Client Two', 'Client Three', 'Client Four', 'Client Five', 'Client Six'], // TODO
