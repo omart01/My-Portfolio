@@ -36,21 +36,22 @@ export async function buildCardFaces({ portrait, initials, role, handle, url, st
   // Front
   const [front, f] = canvas(W, H);
   f.drawImage(photo, 0, 0, W, H);
-  // Role (left) and handle (right) share one line and one size, each kept clear of the punch slot.
+  // Role (left) and handle (right) share one line and one size, set below the punch slot.
   const mono = size => `400 ${size}px "JetBrains Mono", ui-monospace, monospace`;
-  const room = W / 2 - 84 - 140; // from the card edge margin to the slot's edge, with a gap
+  const LABEL_Y = 196; // baseline, below the slot (slot ends ~y 105)
+  const room = W / 2 - 84 - 24; // half the card minus the edge margin and a centre gap
   f.font = mono(100);
   const widest = Math.max(f.measureText(role || '').width, f.measureText(handle || '').width);
-  const size = Math.min(46, Math.floor((100 * room) / Math.max(widest, 1)));
+  const size = Math.min(56, Math.floor((100 * room) / Math.max(widest, 1)));
   f.font = mono(size);
   f.fillStyle = '#111111';
   f.textBaseline = 'alphabetic';
   if (role) {
     f.textAlign = 'left';
-    f.fillText(role, 84, 118);
+    f.fillText(role, 84, LABEL_Y);
   }
   f.textAlign = 'right';
-  f.fillText(handle, W - 84, 118);
+  f.fillText(handle, W - 84, LABEL_Y);
 
   // Back
   const [back, b] = canvas(W, H);
