@@ -24,15 +24,15 @@ const LAYOUT = {
   wide: {
     figma: { x: 0.1, len: 0.33 },
     claude: { x: 0.215, len: 0.17 },
-    mobbin: { x: 0.33, len: 0.27 },
-    framer: { x: 0.68, len: 0.21 },
+    mobbin: { x: 0.32, len: 0.27 },
+    framer: { x: 0.69, len: 0.21 },
     chatgpt: { x: 0.85, len: 0.32 }
   },
   narrow: {
     figma: { x: 0.06, len: 0.11 },
-    chatgpt: { x: 0.135, len: 0.36 },
-    claude: { x: 0.21, len: 0.22 },
-    mobbin: { x: 0.81, len: 0.28 },
+    chatgpt: { x: 0.125, len: 0.36 },
+    claude: { x: 0.19, len: 0.22 },
+    mobbin: { x: 0.83, len: 0.28 },
     framer: { x: 0.94, len: 0.13 }
   }
 };
@@ -93,9 +93,9 @@ export default function HangingIcons({ wide }) {
 
     const render = s => {
       const ropeLen = Math.max(0, s.len);
-      s.node.style.transform = `translate3d(${s.x}px,0,0) rotate(${s.theta}rad)`;
+      s.node.style.transform = `translate3d(${s.x}px,0,0) rotate(${-s.theta}rad)`; // θ > 0 swings right
       s.rope.style.transform = `scaleY(${ropeLen})`;
-      s.icon.style.transform = `translate3d(-50%, ${s.len}px, 0) rotate(${s.tilt}rad)`;
+      s.icon.style.transform = `translate3d(-50%, ${s.len}px, 0) rotate(${-s.tilt}rad)`;
     };
     state.forEach(render);
     if (reduce) return undefined;
@@ -159,6 +159,7 @@ export default function HangingIcons({ wide }) {
     const onMove = e => {
       const p = local(e);
       const grabbed = state.find(s => s.drag?.id === e.pointerId);
+      if (e.pointerType === 'mouse') el.parentElement.classList.toggle('is-over-tool', !!(!grabbed && hit(p)));
       if (grabbed) {
         grabbed.drag.theta = angleTo(grabbed, p);
       } else if (last && e.pointerType === 'mouse') {
@@ -173,25 +174,40 @@ export default function HangingIcons({ wide }) {
       }
       last = p;
     };
+    // The icons sit behind the lanyard canvas, so hits are tested by hand rather than via event targets.
+    const hit = p =>
+      state.find(s => {
+        const L = s.len + iconSize * 0.5;
+        const cx = s.x + Math.sin(s.theta) * L;
+        const cy = Math.cos(s.theta) * L;
+        return Math.abs(p.x - cx) < iconSize * 0.55 && Math.abs(p.y - cy) < iconSize * 0.55;
+      });
     const onDown = e => {
-      const node = e.target.closest('[data-tool]');
-      if (!node) return;
-      const s = state.find(it => it.node === node);
-      s.drag = { id: e.pointerId, theta: angleTo(s, local(e)) };
-      node.classList.add('is-dragging');
-      e.target.setPointerCapture?.(e.pointerId);
-      e.preventDefault();
+      const p = local(e);
+      if (p.y < 0 || p.y > H) return;
+      const s = hit(p);
+      if (!s) return;
+      s.drag = { id: e.pointerId, theta: angleTo(s, p) };
+      s.node.classList.add('is-dragging');
+      document.documentElement.classList.add('is-grabbing');
+    };
+    // Touch: stop the page from scrolling when a finger lands on an icon, so it can be dragged.
+    const onTouchStart = e => {
+      const t = e.touches[0];
+      if (t && hit(local(t))) e.preventDefault();
     };
     const onUp = e => {
       for (const s of state) {
         if (s.drag?.id !== e.pointerId) continue;
         s.drag = null;
         s.node.classList.remove('is-dragging');
+        document.documentElement.classList.remove('is-grabbing');
       }
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointerdown', onDown, true);
+    el.parentElement.addEventListener('touchstart', onTouchStart, { passive: false });
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
@@ -200,7 +216,8 @@ export default function HangingIcons({ wide }) {
       io.disconnect();
       ro.disconnect();
       if (running) gsap.ticker.remove(tick);
-      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerdown', onDown, true);
+      el.parentElement.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);

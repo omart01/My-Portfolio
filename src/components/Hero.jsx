@@ -64,8 +64,11 @@ export default function Hero() {
             clipImage={`${import.meta.env.BASE_URL}brand/logo-white.png`}
             clipImageScale={0.82}
             metal="graphite"
-            size={wide ? 0.31 : 0.3}
-            strapLength={wide ? 0.2 : 0.35}
+            size={wide ? 0.4 : 0.34}
+            strapLength={wide ? 0.26 : 0.38}
+            damping={0.68}
+            elasticity={0.32}
+            breeze={0.35}
             anchor="center"
           />
         )}
