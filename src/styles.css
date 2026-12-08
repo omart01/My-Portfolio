@@ -30,14 +30,6 @@ h1 { font-family: var(--font); }
 /* ========== Hero ========== */
 .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
 .hero__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.hero__bg::before { /* soft diagonal blue light from the top-left, under the rays */
-  content: ''; position: absolute; inset: -30%; pointer-events: none;
-  background:
-    radial-gradient(ellipse 22% 9% at 34% 36%, rgba(70, 120, 255, 0.55), transparent 70%),
-    radial-gradient(ellipse 42% 20% at 36% 38%, rgba(32, 70, 220, 0.38), transparent 72%),
-    radial-gradient(ellipse 30% 6% at 50% 26%, rgba(40, 80, 230, 0.22), transparent 70%);
-  transform: rotate(34deg); filter: blur(24px);
-}
 .hero__bg::after { /* film grain over everything, then fade into the page below */
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
