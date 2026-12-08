@@ -29,11 +29,20 @@ h1 { font-family: var(--font); }
 
 /* ========== Hero ========== */
 .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
-.hero__bg { position: absolute; inset: 0; z-index: -1; }
-.hero__bg::after { /* fade rays into the page below */
-  content: ''; position: absolute; inset: auto 0 0; height: 30%;
-  background: linear-gradient(to bottom, transparent, var(--bg));
-  pointer-events: none;
+.hero__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.hero__bg::before { /* soft diagonal blue light from the top-left, under the rays */
+  content: ''; position: absolute; inset: -30%; pointer-events: none;
+  background:
+    radial-gradient(ellipse 22% 9% at 34% 36%, rgba(70, 120, 255, 0.55), transparent 70%),
+    radial-gradient(ellipse 42% 20% at 36% 38%, rgba(32, 70, 220, 0.38), transparent 72%),
+    radial-gradient(ellipse 30% 6% at 50% 26%, rgba(40, 80, 230, 0.22), transparent 70%);
+  transform: rotate(34deg); filter: blur(24px);
+}
+.hero__bg::after { /* film grain over everything, then fade into the page below */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, transparent 70%, var(--bg));
 }
 /* Bottom part: headline + body copy. Sits above the lanyard canvas; only its own elements catch the pointer. */
 .hero__copy {
