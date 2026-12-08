@@ -102,7 +102,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   padding: 0 var(--pad) clamp(40px, 7svh, 88px); text-align: center;
 }
 .hello { width: min(92vw, 860px); height: auto; overflow: visible; }
-.hello__ink { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.hello__ink { fill: none; stroke: #fff; stroke-width: 14.9; stroke-linecap: round; stroke-linejoin: round; }
 .onboarding__hint {
   margin: 4px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; color: var(--muted);
   transition: color 0.5s ease, opacity 0.5s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);

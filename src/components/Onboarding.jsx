@@ -14,8 +14,10 @@ const GREETINGS = [
   { text: 'مرحبًا، عمر هنا', lang: 'ar' },
   { text: 'Hola, Omar aquí', lang: 'es' }
 ];
-const W = Math.max(...Object.values(HELLO).map(g => g.w));
-const H = Math.max(...Object.values(HELLO).map(g => g.h));
+const ALL = Object.values(HELLO);
+const W = Math.max(...ALL.map(g => g.w));
+const TOP = Math.max(...ALL.map(g => g.y)); // greetings share one baseline
+const H = TOP + Math.max(...ALL.map(g => g.h - g.y));
 
 export default function Onboarding({ hand, leaving, onEnter, onDone }) {
   const root = useRef(null);
@@ -31,18 +33,17 @@ export default function Onboarding({ hand, leaving, onEnter, onDone }) {
     const g = ink.current;
     const paths = [...g.querySelectorAll('path')];
     const lens = paths.map(p => p.getTotalLength());
-    const total = lens.reduce((a, b) => a + b, 0);
-    // Motion copied from Framer's AppleHelloEffect: every stroke draws with its own ease-in-out
-    // while fading in, and the next one starts just before the previous one finishes.
+    // Motion from Framer's AppleHelloEffect: each stroke draws with ease-in-out while fading in
+    // (Apple's pace: "h" 0.8s, "ello" 2.8s), the next starting 0.1s before the last one ends.
     const tl = gsap.timeline({ delay: index === 0 ? 0.9 : 0.3, onComplete: () => setIndex(i => (i + 1) % GREETINGS.length) });
     tl.set(g, { autoAlpha: 1 });
     let at = 0;
     paths.forEach((p, i) => {
-      const dur = Math.max(0.28, (lens[i] / total) * 3.6);
+      const dur = 0.25 + lens[i] / 900;
       gsap.set(p, { strokeDasharray: lens[i] + 1, strokeDashoffset: lens[i] + 1, opacity: 0 });
-      tl.to(p, { strokeDashoffset: 0, duration: dur, ease: 'power1.inOut' }, at)
-        .to(p, { opacity: 1, duration: Math.min(0.5, dur * 0.5), ease: 'none' }, at);
-      at += dur * 0.88;
+      tl.to(p, { strokeDashoffset: 0, duration: dur, ease: 'sine.inOut' }, at)
+        .to(p, { opacity: 1, duration: Math.min(0.7, dur / 2), ease: 'none' }, at);
+      at += dur - 0.1;
     });
     tl.to(g, { autoAlpha: 0, duration: 0.5, ease: 'power1.inOut' }, '+=1');
     return () => tl.kill();
@@ -76,8 +77,7 @@ export default function Onboarding({ hand, leaving, onEnter, onDone }) {
           ref={ink}
           key={greeting.lang}
           className="hello__ink"
-          strokeWidth={art.s * 0.85}
-          transform={`translate(${(W - art.w) / 2} ${(H - art.h) / 2})`}
+          transform={`translate(${(W - art.w) / 2} ${TOP - art.y})`}
           style={reduce ? undefined : { opacity: 0 }}
         >
           {art.p.map((d, i) => (
