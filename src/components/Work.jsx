@@ -90,32 +90,15 @@ function Phone({ back }) {
   );
 }
 
-// MacBook Pro 16 mockup (from the supplied SVG): frame image; the live screen is warped onto the
-// display quad and clipped to the display shape (rounded corners + notch) with the SVG's own mask.
-const MAC_W = 1356;
-const MAC_QUAD = [[527.576, 54.234], [1077.48, 8.27], [982.52, 415.087], [415, 417.128]];
-const MAC_SCREEN_W = 432; // 3456 × 2234 @ 1/8
-const MAC_SCREEN_H = 279;
-// Set inline so the URL resolves against the page, not the stylesheet in /assets.
-const MAC_MASK = { WebkitMaskImage: `url(${BASE}work/macbook-screen.svg)`, maskImage: `url(${BASE}work/macbook-screen.svg)` };
-
+// MacBook Pro 16 mockup (from the supplied SVG, front view): frame image with the live screen
+// placed over its display area; the notch sits on top.
 function Laptop() {
-  const box = useRef(null);
-  const screen = useRef(null);
-  useLayoutEffect(() => {
-    const fit = () => { screen.current.style.transform = screenMatrix(box.current.offsetWidth / MAC_W, MAC_QUAD, MAC_SCREEN_W, MAC_SCREEN_H); };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(box.current);
-    return () => ro.disconnect();
-  }, []);
   return (
-    <div className="laptop" ref={box} data-w="device">
+    <div className="laptop" data-w="device">
       <img className="laptop__frame" src={`${BASE}work/macbook.webp`} alt="" draggable="false" />
-      <div className="laptop__display" style={MAC_MASK}>
-        <div className="laptop__screen" ref={screen}>
-          <Screen kind="web" />
-        </div>
+      <div className="laptop__screen">
+        <Screen kind="web" />
+        <span className="laptop__notch" />
       </div>
     </div>
   );
