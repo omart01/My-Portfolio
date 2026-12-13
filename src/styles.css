@@ -167,14 +167,12 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .phone-slot--back { top: 16%; height: 80%; transform: translateX(-104%); filter: brightness(0.55); }
 .phone-slot .phone { height: 100%; }
 
-/* MacBook (drawn) */
-.laptop { width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; }
-.laptop__lid { width: 84%; aspect-ratio: 16 / 10.4; padding: 1.6% 1.6% 2.4%; border-radius: 3.2% 3.2% 1% 1% / 5% 5% 1.4% 1.4%; background: linear-gradient(#2b2c31, #1a1b1f); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
-.laptop__screen { position: relative; height: 100%; border-radius: 1.2% / 1.8%; overflow: hidden; background: #000; }
-.work__stage--web { height: clamp(300px, 30vw, 440px); } /* laptop is short: less empty space above it */
-.laptop__notch { position: absolute; top: 0; left: 50%; width: 14%; height: 4%; transform: translateX(-50%); border-radius: 0 0 8px 8px; background: #1a1b1f; }
-.laptop__base { width: 100%; height: clamp(10px, 1.4vw, 16px); border-radius: 0 0 20px 20px / 0 0 12px 12px; background: linear-gradient(#a9abb1, #5b5d63 70%, #34353a); box-shadow: 0 40px 60px -24px rgba(0, 0, 0, 0.85); position: relative; }
-.laptop__base::before { content: ''; position: absolute; top: 0; left: 50%; width: 16%; height: 45%; transform: translateX(-50%); border-radius: 0 0 10px 10px; background: rgba(0, 0, 0, 0.25); }
+/* MacBook (SVG mockup): frame image; screen warped in JS, clipped to the display shape */
+.laptop { position: relative; width: 100%; aspect-ratio: 1356 / 475; }
+.laptop__frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.55)); }
+.laptop__display { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.laptop__screen { position: absolute; left: 0; top: 0; width: 432px; height: 279px; transform-origin: 0 0; overflow: hidden; background: #000; }
+.work__stage--web { height: auto; padding: clamp(24px, 4vw, 64px) 0; } /* wide, short mockup: no empty space above it */
 
 /* Navigation (top of the left column): App | Web filter, project thumbnails */
 .work__nav { display: flex; }
@@ -195,6 +193,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 @media (max-width: 1100px) {
   .work__body { grid-template-columns: minmax(0, 1fr) minmax(160px, 0.5fr); row-gap: 40px; }
   .work__stage { grid-column: 1 / -1; order: -1; height: clamp(380px, 60vw, 560px); }
+  .work__stage--web { height: auto; }
   .work__meta { align-self: end; }
   .specular-button.work__cta { height: 44px; padding: 0 18px; }
   /* Tablet + mobile: filter and icons always share one line; extra icons scroll sideways */

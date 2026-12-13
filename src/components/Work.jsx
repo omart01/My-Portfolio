@@ -53,8 +53,9 @@ const QUAD = [[82.59, 96.04], [879.63, 31.81], [876.19, 2121.95], [83.0, 2275.04
 const SCREEN_W = 330; // screen element's own size (1320 × 2868 @ 1/4)
 const SCREEN_H = 717;
 
-function screenMatrix(k) {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = QUAD.map(([x, y]) => [x * k, y * k]);
+// Projective map of a W×H element onto a quad (TL, TR, BR, BL), scaled by k, as a CSS matrix3d.
+function screenMatrix(k, quad = QUAD, W = SCREEN_W, H = SCREEN_H) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad.map(([x, y]) => [x * k, y * k]);
   const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
   const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
   const den = dx1 * dy2 - dx2 * dy1;
@@ -62,7 +63,6 @@ function screenMatrix(k) {
   const h = (dx1 * dy3 - dx3 * dy1) / den;
   const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3;
   const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
-  const W = SCREEN_W, H = SCREEN_H;
   return `matrix3d(${a / W},${d / W},0,${g / W},${b / H},${e / H},0,${h / H},0,0,1,0,${x0},${y0},0,1)`;
 }
 
@@ -90,16 +90,33 @@ function Phone({ back }) {
   );
 }
 
+// MacBook Pro 16 mockup (from the supplied SVG): frame image; the live screen is warped onto the
+// display quad and clipped to the display shape (rounded corners + notch) with the SVG's own mask.
+const MAC_W = 1356;
+const MAC_QUAD = [[527.576, 54.234], [1077.48, 8.27], [982.52, 415.087], [415, 417.128]];
+const MAC_SCREEN_W = 432; // 3456 × 2234 @ 1/8
+const MAC_SCREEN_H = 279;
+// Set inline so the URL resolves against the page, not the stylesheet in /assets.
+const MAC_MASK = { WebkitMaskImage: `url(${BASE}work/macbook-screen.svg)`, maskImage: `url(${BASE}work/macbook-screen.svg)` };
+
 function Laptop() {
+  const box = useRef(null);
+  const screen = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => { screen.current.style.transform = screenMatrix(box.current.offsetWidth / MAC_W, MAC_QUAD, MAC_SCREEN_W, MAC_SCREEN_H); };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className="laptop" data-w="device">
-      <div className="laptop__lid">
-        <div className="laptop__screen">
+    <div className="laptop" ref={box} data-w="device">
+      <img className="laptop__frame" src={`${BASE}work/macbook.webp`} alt="" draggable="false" />
+      <div className="laptop__display" style={MAC_MASK}>
+        <div className="laptop__screen" ref={screen}>
           <Screen kind="web" />
-          <span className="laptop__notch" />
         </div>
       </div>
-      <div className="laptop__base" />
     </div>
   );
 }
