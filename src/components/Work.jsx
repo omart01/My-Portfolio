@@ -1,13 +1,33 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { projects } from '../data/work';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../lib/motion';
+import SplitText from './reactbits/SplitText';
+import SpecularButton from './reactbits/SpecularButton';
 
 /*
- * "Selection": one featured project at a time.
- * Left: icon, name, description, CTA. Right: device mockups with tags under them.
- * Bottom bar: App | Web filter + app-icon thumbnails to switch project.
+ * "Selected Works": one featured project at a time, sitting directly on the page (no card).
+ * Left: icon, name, description, CTA. Centre: device mockups (focal point). Right: tags / metadata.
+ * Below: Previous / Next, App | Web filter and app-icon thumbnails.
  * Switching plays an out → swap → in sequence; swipe and arrow keys also switch.
  */
+
+const META = ['Type', 'Industry', 'Country'];
+// Shared SpecularButton look (React Bits config), tuned per use with size/radius.
+const SPEC = {
+  tint: '#ffffff',
+  tintOpacity: 0.04,
+  textColor: '#f5f5f5',
+  lineColor: '#ffffff',
+  baseColor: '#525252',
+  intensity: 1,
+  idleIntensity: 0.35,
+  shineSize: 10,
+  shineFade: 34,
+  thickness: 1.2,
+  glow: 1,
+  followMouse: true,
+  proximity: 250
+};
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -28,10 +48,12 @@ function Screen({ kind }) {
 
 function Phone({ back }) {
   return (
-    <div className={`phone${back ? ' phone--back' : ''}`} data-w="device">
-      <div className="phone__screen">
-        <Screen kind="app" />
-        <span className="phone__island" />
+    <div className={`phone-slot${back ? ' phone-slot--back' : ''}`}>
+      <div className="phone" data-w="device">
+        <div className="phone__screen">
+          <Screen kind="app" />
+          <span className="phone__island" />
+        </div>
       </div>
     </div>
   );
@@ -95,30 +117,21 @@ export default function Work() {
     return () => tl.kill();
   }, [shown, reduce]);
 
-  // Section reveal on scroll.
+  // Section reveal on scroll (the title reveals itself via SplitText).
   useEffect(() => {
     if (reduce) return undefined;
-    const tween = gsap.from(card.current, {
-      y: 80,
+    const tween = gsap.from(root.current.querySelectorAll('[data-reveal]'), {
+      y: 60,
       autoAlpha: 0,
-      scale: 0.97,
       duration: 1.2,
+      stagger: 0.1,
       ease: 'expo.out',
-      scrollTrigger: { trigger: root.current, start: 'top 75%', once: true }
-    });
-    const head = gsap.from(root.current.querySelector('.work__title'), {
-      y: 30,
-      autoAlpha: 0,
-      duration: 1,
-      ease: 'expo.out',
-      scrollTrigger: { trigger: root.current, start: 'top 80%', once: true }
+      scrollTrigger: { trigger: root.current, start: 'top 70%', once: true }
     });
     ScrollTrigger.refresh();
     return () => {
       tween.scrollTrigger?.kill();
       tween.kill();
-      head.scrollTrigger?.kill();
-      head.kill();
     };
   }, [reduce]);
 
@@ -174,39 +187,67 @@ export default function Work() {
 
   const tint = { filter: project.hue ? `hue-rotate(${project.hue}deg)` : undefined };
 
+  const index = list.findIndex(p => p.id === shown);
+
   return (
     <section className="work" id="work" ref={root} aria-labelledby="work-title">
-      <h2 className="work__title" id="work-title">Selection</h2>
+      <SplitText
+        tag="h2"
+        text="Selected Works"
+        className="work__title"
+        splitType="chars"
+        delay={22}
+        duration={1.1}
+        ease="expo.out"
+        from={{ opacity: 0, y: 60 }}
+        to={{ opacity: 1, y: 0 }}
+        textAlign="left"
+      />
+      <span id="work-title" className="sr-only">Selected Works</span>
 
-      <div className="work__card" ref={card}>
-        <div className="work__info">
+      <div className="work__body" ref={card}>
+        <div className="work__info" data-reveal>
           <img className="work__icon" src={BASE + project.icon} alt="" style={tint} data-w="text" width="96" height="96" />
           <h3 className="work__name" data-w="text">{project.name}</h3>
           <p className="work__desc" data-w="text">{project.desc}</p>
-          <a className="work__cta" href={project.href} data-w="text">
-            View case study <span aria-hidden="true">→</span>
-          </a>
-        </div>
-
-        <div className="work__show">
-          <div className={`work__stage work__stage--${project.type}`} ref={stage} style={tint}>
-            {project.type === 'app' ? (
-              <>
-                <Phone back />
-                <Phone />
-              </>
-            ) : (
-              <Laptop />
-            )}
+          <div data-w="text">
+            <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={18} className="work__cta">
+              View case study <span aria-hidden="true">→</span>
+            </SpecularButton>
           </div>
-          <ul className="work__tags" aria-label="Tags">
-            {project.tags.map(t => (
-              <li key={t} data-w="tag">{t}</li>
-            ))}
-          </ul>
         </div>
 
-        <nav className="work__bar" aria-label="Projects">
+        <div className={`work__stage work__stage--${project.type}`} ref={stage} style={tint} data-reveal>
+          {project.type === 'app' ? (
+            <>
+              <Phone back />
+              <Phone />
+            </>
+          ) : (
+            <Laptop />
+          )}
+        </div>
+
+        <aside className="work__meta" data-reveal aria-label="Project details">
+          <p className="work__count" data-w="tag">
+            {String(index + 1).padStart(2, '0')} <span>/ {String(list.length).padStart(2, '0')}</span>
+          </p>
+          <dl>
+            {project.tags.map((t, i) => (
+              <div key={META[i]} data-w="tag">
+                <dt>{META[i]}</dt>
+                <dd>{t}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+
+      <nav className="work__nav" aria-label="Projects" data-reveal>
+        <SpecularButton {...SPEC} size="md" radius={16} className="work__step" onClick={() => step(-1)} aria-label="Previous project">
+          <span aria-hidden="true">←</span> <span className="work__step-label">Previous</span>
+        </SpecularButton>
+        <div className="work__picker">
           <div className={`work__filter is-${type}`}>
             <span className="work__pill" aria-hidden="true" />
             {['app', 'web'].map(t => (
@@ -215,7 +256,6 @@ export default function Work() {
               </button>
             ))}
           </div>
-          <span className="work__sep" aria-hidden="true" />
           <div className="work__thumbs">
             {list.map(p => (
               <button key={p.id} type="button" aria-label={p.name} aria-pressed={p.id === shown} onClick={() => go(p.id)}>
@@ -223,8 +263,11 @@ export default function Work() {
               </button>
             ))}
           </div>
-        </nav>
-      </div>
+        </div>
+        <SpecularButton {...SPEC} size="md" radius={16} className="work__step" onClick={() => step(1)} aria-label="Next project">
+          <span className="work__step-label">Next</span> <span aria-hidden="true">→</span>
+        </SpecularButton>
+      </nav>
     </section>
   );
 }
