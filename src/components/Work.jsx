@@ -210,7 +210,7 @@ export default function Work() {
           </div>
           <p className="work__desc" data-w="text">{project.desc}</p>
           <div data-w="text">
-            <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={18} className="work__cta">
+            <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={8} className="work__cta">
               View case study <span aria-hidden="true">→</span>
             </SpecularButton>
           </div>

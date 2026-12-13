@@ -131,7 +131,9 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .work__icon { flex: none; width: clamp(48px, 4vw, 60px); height: auto; border-radius: 22.5%; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6); }
 .work__name { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; }
 .work__desc { margin: 0; max-width: 26em; color: rgb(255 255 255 / 0.82); font-size: clamp(15px, 1.2vw, 18px); line-height: 1.65; text-wrap: pretty; }
-.work__cta { margin-top: 10px; }
+/* Button scale (Untitled UI sizes, portfolio styling): desktop xl · tablet lg · mobile md; radius 8.
+   Secondary controls (App | Web) sit one step smaller. */
+.specular-button.work__cta { margin-top: 10px; height: 48px; padding: 0 20px; font-size: 16px; }
 .work__cta span[aria-hidden] { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .work__cta:hover span[aria-hidden] { transform: translateX(4px); }
 
@@ -175,10 +177,10 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 /* Navigation: App | Web filter, project thumbnails */
 .work__nav { margin-top: clamp(32px, 4vw, 56px); display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 24px); }
 .work__picker { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.work__filter { position: relative; display: flex; padding: 4px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); }
-.work__filter button { position: relative; z-index: 1; width: 64px; padding: 9px 0; border: 0; background: none; color: var(--muted); font: 600 15px var(--font); cursor: pointer; transition: color 0.4s; }
+.work__filter { position: relative; display: flex; padding: 4px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); }
+.work__filter button { position: relative; z-index: 1; width: 64px; height: 36px; padding: 0; border: 0; background: none; color: var(--muted); font: 600 16px var(--font); cursor: pointer; transition: color 0.4s; }
 .work__filter button[aria-pressed='true'] { color: #0a0b0e; }
-.work__pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 64px; border-radius: 999px; background: var(--text); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.work__pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 64px; border-radius: 6px; background: var(--text); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .work__filter.is-web .work__pill { transform: translateX(64px); }
 .work__thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .work__thumbs button { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 26%; background: none; cursor: pointer; opacity: 0.45; transform: scale(0.88); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -192,6 +194,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__body { grid-template-columns: minmax(0, 1fr) minmax(160px, 0.5fr); row-gap: 40px; }
   .work__stage { grid-column: 1 / -1; order: -1; height: clamp(380px, 60vw, 560px); }
   .work__meta { align-self: end; }
+  .specular-button.work__cta { height: 44px; padding: 0 18px; }
+  .work__filter button { height: 32px; font-size: 14px; }
 }
 /* Mobile: one column */
 @media (max-width: 700px) {
@@ -202,4 +206,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__nav { gap: 10px; }
   .work__picker { flex-direction: column; gap: 10px; }
   .work__thumbs { max-width: 190px; }
+  .specular-button.work__cta { height: 40px; padding: 0 16px; font-size: 14px; }
+  .work__filter button { height: 28px; font-size: 14px; }
 }
