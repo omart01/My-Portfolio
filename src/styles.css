@@ -62,7 +62,8 @@ h1 { font-family: var(--font); }
   :root { --h-size: clamp(36px, min(calc((100vw - 2 * var(--pad)) * 0.091), 8.5svh), 120px); }
   .hero__copy { grid-template-columns: 1fr; row-gap: 20px; }
   .hero__title { font-size: clamp(36px, min(9.1cqi, 8.5svh), 120px); }
-  .hero__sub { padding-top: 0; }
+  .hero__copy .hero__sub { padding-top: 0; max-width: none; } /* fill the full text width */
+  .hero .hang { --icon: 68px; }
 }
 .hero__sub {
   max-width: 24em; margin: 0;
@@ -94,8 +95,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 @media (max-width: 900px) {
   :root { --h-size: clamp(38px, 10.8vw, 60px); }
   .hero__copy { padding-bottom: 48px; grid-template-columns: 1fr; gap: 18px; }
-  .hero__sub { padding-top: 0; }
-  .hang { --icon: 38px; }
+  .hero__copy .hero__sub { padding-top: 0; max-width: none; } /* fill the full text width */
+  .hang { --icon: clamp(52px, 8vw, 68px); } /* readable next to the card, never bigger than it */
   .hero__title { font-size: clamp(38px, 10.8vw, 60px); max-width: 11em; }
 }
 
@@ -135,7 +136,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .work__desc { margin: 0; max-width: 26em; color: rgb(255 255 255 / 0.82); font-size: clamp(15px, 1.2vw, 18px); line-height: 1.65; text-wrap: pretty; }
 /* Button scale (Untitled UI sizes, portfolio styling): desktop xl · tablet lg · mobile md; radius 8.
    Secondary controls (App | Web) sit one step smaller. */
-.specular-button.work__cta { margin-top: 10px; height: 48px; padding: 0 20px; font-size: 16px; }
+.specular-button.work__cta { margin-top: -4px; height: 48px; padding: 0 20px; font-size: 16px; }
 .work__cta span[aria-hidden] { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .work__cta:hover span[aria-hidden] { transform: translateX(4px); }
 
@@ -197,6 +198,10 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__stage { grid-column: 1 / -1; order: -1; height: clamp(380px, 60vw, 560px); }
   .work__meta { align-self: end; }
   .specular-button.work__cta { height: 44px; padding: 0 18px; }
+  /* Tablet + mobile: filter and icons always share one line; extra icons scroll sideways */
+  .work__picker { flex-wrap: nowrap; }
+  .work__thumbs { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .work__thumbs::-webkit-scrollbar { display: none; }
   .work__filter button { height: 32px; font-size: 14px; }
 }
 /* Mobile: one column */
@@ -207,4 +212,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__meta { justify-content: flex-start; }
   .specular-button.work__cta { height: 40px; padding: 0 16px; font-size: 14px; }
   .work__filter button { height: 28px; font-size: 14px; }
+  .work__picker { gap: 10px; }
+  .work__thumbs { gap: 6px; }
 }
