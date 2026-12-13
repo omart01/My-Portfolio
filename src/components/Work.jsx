@@ -45,14 +45,46 @@ function Screen({ kind }) {
   );
 }
 
+// iPhone mockup (from the supplied PSD): frame + glare are images; the screen is live HTML
+// warped onto the PSD's screen quad with a projective matrix, so any screen content fits the angle.
+const PHONE_W = 892; // PSD frame size (px), the space the quad is measured in
+const PHONE_H = 2281;
+const QUAD = [[82.59, 96.04], [879.63, 31.81], [876.19, 2121.95], [83.0, 2275.04]]; // TL, TR, BR, BL
+const SCREEN_W = 330; // screen element's own size (1320 × 2868 @ 1/4)
+const SCREEN_H = 717;
+
+function screenMatrix(k) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = QUAD.map(([x, y]) => [x * k, y * k]);
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den;
+  const h = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3;
+  const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+  const W = SCREEN_W, H = SCREEN_H;
+  return `matrix3d(${a / W},${d / W},0,${g / W},${b / H},${e / H},0,${h / H},0,0,1,0,${x0},${y0},0,1)`;
+}
+
 function Phone({ back }) {
+  const box = useRef(null);
+  const screen = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => { screen.current.style.transform = screenMatrix(box.current.offsetHeight / PHONE_H); };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div className={`phone-slot${back ? ' phone-slot--back' : ''}`}>
-      <div className="phone" data-w="device">
-        <div className="phone__screen">
+      <div className="phone" ref={box} data-w="device">
+        <img className="phone__frame" src={`${BASE}work/iphone.webp`} alt="" draggable="false" />
+        <div className="phone__screen" ref={screen}>
           <Screen kind="app" />
           <span className="phone__island" />
         </div>
+        <img className="phone__glare" src={`${BASE}work/iphone-glare.webp`} alt="" draggable="false" />
       </div>
     </div>
   );

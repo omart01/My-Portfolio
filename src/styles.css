@@ -156,14 +156,13 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .screen__grid { flex: 1; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8%; background: none !important; }
 .screen--web .screen__grid { grid-template-columns: repeat(4, 1fr); gap: 4%; }
 
-/* iPhone (drawn) */
-.phone {
-  position: relative; height: 92%; aspect-ratio: 9 / 19.5; padding: 2.2%; border-radius: 16% / 7.4%;
-  background: linear-gradient(135deg, #9a9ca3, #3c3e44 30%, #6d7077 55%, #2a2b30 80%, #8b8d93);
-  box-shadow: 0 50px 80px -30px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-.phone__screen { position: relative; height: 100%; border-radius: 14% / 6.6%; overflow: hidden; background: #000; box-shadow: 0 0 0 3px #050505; }
-.phone__island { position: absolute; top: 2.2%; left: 50%; width: 31%; height: 3.6%; transform: translateX(-50%); border-radius: 999px; background: #000; }
+/* iPhone (PSD mockup): frame image, live screen warped onto it in JS, glare on top */
+.phone { position: relative; height: 92%; aspect-ratio: 892 / 2281; }
+.phone__frame, .phone__glare { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.phone__frame { filter: drop-shadow(0 40px 50px rgba(0, 0, 0, 0.6)); }
+.phone__glare { mix-blend-mode: screen; }
+.phone__screen { position: absolute; left: 0; top: 0; width: 330px; height: 717px; transform-origin: 0 0; border-radius: 14.1% / 6.5%; overflow: hidden; background: #000; }
+.phone__island { position: absolute; top: 1.2%; left: 50%; width: 28.4%; height: 3.9%; transform: translateX(-50%); border-radius: 999px; background: #000; }
 .phone-slot { position: absolute; top: 4%; left: 50%; height: 92%; transform: translateX(-28%); }
 .phone-slot--back { top: 16%; height: 80%; transform: translateX(-104%); filter: brightness(0.55); }
 .phone-slot .phone { height: 100%; }
