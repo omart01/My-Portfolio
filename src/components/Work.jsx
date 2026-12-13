@@ -7,7 +7,7 @@ import SpecularButton from './reactbits/SpecularButton';
 /*
  * "Selected Works": one featured project at a time, sitting directly on the page (no card).
  * Left: icon + name, description, CTA. Centre: device mockups (focal point). Right: tags.
- * Below: App | Web filter and app-icon thumbnails.
+ * Above the info (left column, on its own): App | Web filter and app-icon thumbnails.
  * Switching plays an out → swap → in sequence; swipe and arrow keys also switch.
  */
 
@@ -203,16 +203,37 @@ export default function Work() {
       <span id="work-title" className="sr-only">Selected Works</span>
 
       <div className="work__body" ref={card}>
-        <div className="work__info" data-reveal>
-          <div className="work__head" data-w="text">
-            <img className="work__icon" src={BASE + project.icon} alt="" style={tint} width="64" height="64" />
-            <h3 className="work__name">{project.name}</h3>
-          </div>
-          <p className="work__desc" data-w="text">{project.desc}</p>
-          <div data-w="text">
-            <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={8} className="work__cta">
-              View case study <span aria-hidden="true">→</span>
-            </SpecularButton>
+        <div className="work__side">
+          <nav className="work__nav" aria-label="Projects" data-reveal>
+            <div className="work__picker">
+              <div className={`work__filter is-${type}`}>
+                <span className="work__pill" aria-hidden="true" />
+                {['app', 'web'].map(t => (
+                  <button key={t} type="button" aria-pressed={type === t} onClick={() => type !== t && go(projects.find(p => p.type === t).id, t)}>
+                    {t === 'app' ? 'App' : 'Web'}
+                  </button>
+                ))}
+              </div>
+              <div className="work__thumbs">
+                {list.map(p => (
+                  <button key={p.id} type="button" aria-label={p.name} aria-pressed={p.id === shown} onClick={() => go(p.id)}>
+                    <img src={BASE + p.icon} alt="" style={p.hue ? { filter: `hue-rotate(${p.hue}deg)` } : undefined} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </nav>
+          <div className="work__info" data-reveal>
+            <div className="work__head" data-w="text">
+              <img className="work__icon" src={BASE + project.icon} alt="" style={tint} width="64" height="64" />
+              <h3 className="work__name">{project.name}</h3>
+            </div>
+            <p className="work__desc" data-w="text">{project.desc}</p>
+            <div data-w="text">
+              <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={8} className="work__cta">
+                View case study <span aria-hidden="true">→</span>
+              </SpecularButton>
+            </div>
           </div>
         </div>
 
@@ -234,25 +255,6 @@ export default function Work() {
         </ul>
       </div>
 
-      <nav className="work__nav" aria-label="Projects" data-reveal>
-        <div className="work__picker">
-          <div className={`work__filter is-${type}`}>
-            <span className="work__pill" aria-hidden="true" />
-            {['app', 'web'].map(t => (
-              <button key={t} type="button" aria-pressed={type === t} onClick={() => type !== t && go(projects.find(p => p.type === t).id, t)}>
-                {t === 'app' ? 'App' : 'Web'}
-              </button>
-            ))}
-          </div>
-          <div className="work__thumbs">
-            {list.map(p => (
-              <button key={p.id} type="button" aria-label={p.name} aria-pressed={p.id === shown} onClick={() => go(p.id)}>
-                <img src={BASE + p.icon} alt="" style={p.hue ? { filter: `hue-rotate(${p.hue}deg)` } : undefined} />
-              </button>
-            ))}
-          </div>
-        </div>
-      </nav>
     </section>
   );
 }

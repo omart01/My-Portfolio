@@ -126,6 +126,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.7fr) minmax(240px, 0.8fr); /* equal sides keep the mockup centred */
   column-gap: clamp(24px, 4vw, 72px);
 }
+.work__side { align-self: stretch; display: flex; flex-direction: column; gap: clamp(32px, 4vw, 56px); min-width: 0; }
+.work__side .work__info { margin: auto 0; } /* the description block sits on its own, centred in what's left */
 .work__info { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .work__head { display: flex; align-items: center; gap: 16px; }
 .work__icon { flex: none; width: clamp(48px, 4vw, 60px); height: auto; border-radius: 22.5%; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6); }
@@ -140,7 +142,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .work__stage { position: relative; height: clamp(420px, 46vw, 640px); display: flex; align-items: center; justify-content: center; perspective: 1200px; transform-style: preserve-3d; }
 
 .work__meta { align-self: end; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-end; gap: 10px; }
-.work__meta li { padding: 7px 14px; border-radius: 999px; font-size: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
+.work__meta li { padding: 7px 14px; border-radius: 8px; font-size: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); }
 
 /* Placeholder screen */
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6%; padding: 14% 8% 8%; background: linear-gradient(150deg, #f3a93a 0%, #e1393f 38%, #d64592 64%, #2a6df4 100%); }
@@ -174,15 +176,15 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .laptop__base { width: 100%; height: clamp(10px, 1.4vw, 16px); border-radius: 0 0 20px 20px / 0 0 12px 12px; background: linear-gradient(#a9abb1, #5b5d63 70%, #34353a); box-shadow: 0 40px 60px -24px rgba(0, 0, 0, 0.85); position: relative; }
 .laptop__base::before { content: ''; position: absolute; top: 0; left: 50%; width: 16%; height: 45%; transform: translateX(-50%); border-radius: 0 0 10px 10px; background: rgba(0, 0, 0, 0.25); }
 
-/* Navigation: App | Web filter, project thumbnails */
-.work__nav { margin-top: clamp(32px, 4vw, 56px); display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 24px); }
-.work__picker { display: flex; align-items: center; gap: 14px; min-width: 0; }
+/* Navigation (top of the left column): App | Web filter, project thumbnails */
+.work__nav { display: flex; }
+.work__picker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; min-width: 0; }
 .work__filter { position: relative; display: flex; padding: 4px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); }
 .work__filter button { position: relative; z-index: 1; width: 64px; height: 36px; padding: 0; border: 0; background: none; color: var(--muted); font: 600 16px var(--font); cursor: pointer; transition: color 0.4s; }
 .work__filter button[aria-pressed='true'] { color: #0a0b0e; }
 .work__pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 64px; border-radius: 6px; background: var(--text); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .work__filter.is-web .work__pill { transform: translateX(64px); }
-.work__thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.work__thumbs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
 .work__thumbs button { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 26%; background: none; cursor: pointer; opacity: 0.45; transform: scale(0.88); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .work__thumbs button:hover { opacity: 0.8; transform: scale(0.96); }
 .work__thumbs button[aria-pressed='true'] { opacity: 1; transform: scale(1); }
@@ -203,9 +205,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__stage { height: clamp(320px, 92vw, 440px); }
   .work__stage--web { height: auto; padding: 16px 0 8px; }
   .work__meta { justify-content: flex-start; }
-  .work__nav { gap: 10px; }
-  .work__picker { flex-direction: column; gap: 10px; }
-  .work__thumbs { max-width: 190px; }
   .specular-button.work__cta { height: 40px; padding: 0 16px; font-size: 14px; }
   .work__filter button { height: 28px; font-size: 14px; }
 }
