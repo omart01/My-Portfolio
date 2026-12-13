@@ -167,12 +167,16 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .phone-slot--back { top: 16%; height: 80%; transform: translateX(-104%); filter: brightness(0.55); }
 .phone-slot .phone { height: 100%; }
 
-/* MacBook (SVG mockup, front view): frame image, live screen over its display area */
-.laptop { position: relative; flex: none; width: 100%; aspect-ratio: 2588 / 2092; }
-@media (min-width: 1101px) { .laptop { width: 110%; } } /* desktop: a little larger, spilling evenly into the column gaps */
-.laptop__frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.55)); }
-.laptop__screen { position: absolute; left: 10.231%; top: 1.299%; width: 79.672%; height: 63.771%; overflow: hidden; border-radius: 1.1% 1.1% 0 0 / 1.7% 1.7% 0 0; background: #000; }
-.laptop__notch { position: absolute; top: 0; left: 44.68%; width: 10.52%; height: 3%; border-radius: 0 0 12% 12% / 0 0 30% 30%; background: #000; }
+/* Web scene (PSD mockup: silver MacBook + iPhone): frame image, live screens warped in JS and
+   multiplied onto the frame's white displays (like the PSD's smart objects), glare on top */
+.laptop { position: relative; flex: none; width: 100%; aspect-ratio: 2837 / 2183; isolation: isolate; }
+@media (min-width: 1101px) { .laptop { width: 112%; } } /* desktop: a little larger, spilling evenly into the column gaps */
+.laptop__frame, .laptop__glare { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+.laptop__frame { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.55)); }
+.laptop__glare { mix-blend-mode: screen; opacity: 0.5; }
+.scene__screen { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; mix-blend-mode: multiply; }
+.scene__screen--laptop { width: 378px; height: 245.5px; }
+.scene__screen--phone { width: 295px; height: 639px; }
 .work__stage--web { height: auto; padding: clamp(24px, 4vw, 64px) 0; } /* wide, short mockup: no empty space above it */
 
 /* Navigation (top of the left column): App | Web filter, project thumbnails */

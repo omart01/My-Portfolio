@@ -90,16 +90,41 @@ function Phone({ back }) {
   );
 }
 
-// MacBook Pro 16 mockup (from the supplied SVG, front view): frame image with the live screen
-// placed over its display area; the notch sits on top.
+// Web projects: silver MacBook + iPhone scene (from the supplied PSD). Both screens are live HTML
+// warped onto the PSD's screen quads and multiplied onto the frame, exactly like its smart objects,
+// so the frame's notch, island and rounded display corners stay on top.
+const SCENE_W = 2837; // cropped PSD size (px), the space the quads are measured in
+const SCENE_QUADS = {
+  laptop: [[48.82, 244.0], [1690.17, 44.72], [1907.12, 1182.56], [278.18, 1475.07]],
+  phone: [[2409.33, 483.92], [2795.57, 568.01], [2621.13, 1479.23], [2242.29, 1379.01]]
+};
+const SCENE_SIZES = { laptop: [378, 245.5], phone: [295, 639] }; // 3024 × 1964 @ 1/8, 1179 × 2556 @ 1/4
+
 function Laptop() {
+  const box = useRef(null);
+  const screens = useRef({});
+  useLayoutEffect(() => {
+    const fit = () => {
+      const k = box.current.offsetWidth / SCENE_W;
+      for (const id in SCENE_QUADS) {
+        const [w, h] = SCENE_SIZES[id];
+        screens.current[id].style.transform = screenMatrix(k, SCENE_QUADS[id], w, h);
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className="laptop" data-w="device">
-      <img className="laptop__frame" src={`${BASE}work/macbook.webp`} alt="" draggable="false" />
-      <div className="laptop__screen">
-        <Screen kind="web" />
-        <span className="laptop__notch" />
-      </div>
+    <div className="laptop" ref={box} data-w="device">
+      <img className="laptop__frame" src={`${BASE}work/devices.webp`} alt="" draggable="false" />
+      {['laptop', 'phone'].map(id => (
+        <div key={id} className={`scene__screen scene__screen--${id}`} ref={el => (screens.current[id] = el)}>
+          <Screen kind={id === 'laptop' ? 'web' : 'app'} />
+        </div>
+      ))}
+      <img className="laptop__glare" src={`${BASE}work/devices-glare.webp`} alt="" draggable="false" />
     </div>
   );
 }
