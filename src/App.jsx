@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import Hero from './components/Hero';
 import Onboarding from './components/Onboarding';
+import Work from './components/Work';
 import { startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
@@ -23,6 +24,7 @@ export default function App() {
   return (
     <main id="main">
       <Hero entered={phase === 'done'} onLanyard={onLanyard} />
+      {phase === 'done' && <Work />}
       {phase !== 'done' && (
         <Onboarding
           hand={hand}
