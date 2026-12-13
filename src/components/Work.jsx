@@ -3,15 +3,15 @@ import { projects } from '../data/work';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../lib/motion';
 import SplitText from './reactbits/SplitText';
 import SpecularButton from './reactbits/SpecularButton';
+import SideRays from './reactbits/SideRays';
 
 /*
  * "Selected Works": one featured project at a time, sitting directly on the page (no card).
- * Left: icon, name, description, CTA. Centre: device mockups (focal point). Right: tags / metadata.
- * Below: Previous / Next, App | Web filter and app-icon thumbnails.
+ * Left: icon + name, description, CTA. Centre: device mockups (focal point). Right: tags.
+ * Below: App | Web filter and app-icon thumbnails.
  * Switching plays an out → swap → in sequence; swipe and arrow keys also switch.
  */
 
-const META = ['Type', 'Industry', 'Country'];
 // Shared SpecularButton look (React Bits config), tuned per use with size/radius.
 const SPEC = {
   tint: '#ffffff',
@@ -187,10 +187,11 @@ export default function Work() {
 
   const tint = { filter: project.hue ? `hue-rotate(${project.hue}deg)` : undefined };
 
-  const index = list.findIndex(p => p.id === shown);
-
   return (
     <section className="work" id="work" ref={root} aria-labelledby="work-title">
+      <div className="hero__bg work__bg" aria-hidden="true">
+        <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
+      </div>
       <SplitText
         tag="h2"
         text="Selected Works"
@@ -207,8 +208,10 @@ export default function Work() {
 
       <div className="work__body" ref={card}>
         <div className="work__info" data-reveal>
-          <img className="work__icon" src={BASE + project.icon} alt="" style={tint} data-w="text" width="96" height="96" />
-          <h3 className="work__name" data-w="text">{project.name}</h3>
+          <div className="work__head" data-w="text">
+            <img className="work__icon" src={BASE + project.icon} alt="" style={tint} width="64" height="64" />
+            <h3 className="work__name">{project.name}</h3>
+          </div>
           <p className="work__desc" data-w="text">{project.desc}</p>
           <div data-w="text">
             <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={18} className="work__cta">
@@ -228,25 +231,14 @@ export default function Work() {
           )}
         </div>
 
-        <aside className="work__meta" data-reveal aria-label="Project details">
-          <p className="work__count" data-w="tag">
-            {String(index + 1).padStart(2, '0')} <span>/ {String(list.length).padStart(2, '0')}</span>
-          </p>
-          <dl>
-            {project.tags.map((t, i) => (
-              <div key={META[i]} data-w="tag">
-                <dt>{META[i]}</dt>
-                <dd>{t}</dd>
-              </div>
-            ))}
-          </dl>
-        </aside>
+        <ul className="work__meta" data-reveal aria-label="Project tags">
+          {project.tags.map(t => (
+            <li key={t} data-w="tag">{t}</li>
+          ))}
+        </ul>
       </div>
 
       <nav className="work__nav" aria-label="Projects" data-reveal>
-        <SpecularButton {...SPEC} size="md" radius={16} className="work__step" onClick={() => step(-1)} aria-label="Previous project">
-          <span aria-hidden="true">←</span> <span className="work__step-label">Previous</span>
-        </SpecularButton>
         <div className="work__picker">
           <div className={`work__filter is-${type}`}>
             <span className="work__pill" aria-hidden="true" />
@@ -264,9 +256,6 @@ export default function Work() {
             ))}
           </div>
         </div>
-        <SpecularButton {...SPEC} size="md" radius={16} className="work__step" onClick={() => step(1)} aria-label="Next project">
-          <span className="work__step-label">Next</span> <span aria-hidden="true">→</span>
-        </SpecularButton>
       </nav>
     </section>
   );
