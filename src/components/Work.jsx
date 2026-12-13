@@ -3,7 +3,6 @@ import { projects } from '../data/work';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../lib/motion';
 import SplitText from './reactbits/SplitText';
 import SpecularButton from './reactbits/SpecularButton';
-import SideRays from './reactbits/SideRays';
 
 /*
  * "Selected Works": one featured project at a time, sitting directly on the page (no card).
@@ -189,9 +188,6 @@ export default function Work() {
 
   return (
     <section className="work" id="work" ref={root} aria-labelledby="work-title">
-      <div className="hero__bg work__bg" aria-hidden="true">
-        <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
-      </div>
       <SplitText
         tag="h2"
         text="Selected Works"

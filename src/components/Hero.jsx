@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import SideRays from './reactbits/SideRays';
 import Lanyard from './reactbits/Lanyard';
 import SplitText from './reactbits/SplitText';
 import HangingIcons from './HangingIcons';
@@ -58,10 +57,6 @@ export default function Hero({ entered = true, onLanyard }) {
 
   return (
     <section className="hero" id="top" ref={root}>
-      <div className="hero__bg" aria-hidden="true">
-        <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
-      </div>
-
       {/* Top: lanyard (canvas spans the hero so the card never clips) + hanging tools */}
       <div className="hero__lanyard">
         {faces && (

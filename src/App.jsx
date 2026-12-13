@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import Hero from './components/Hero';
 import Onboarding from './components/Onboarding';
 import Work from './components/Work';
+import SideRays from './components/reactbits/SideRays';
 import { startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
@@ -23,6 +24,10 @@ export default function App() {
 
   return (
     <main id="main">
+      {/* One fixed background behind every section */}
+      <div className="page-bg" aria-hidden="true">
+        <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
+      </div>
       <Hero entered={phase === 'done'} onLanyard={onLanyard} />
       {phase === 'done' && <Work />}
       {phase !== 'done' && (
