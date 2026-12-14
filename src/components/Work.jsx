@@ -31,44 +31,16 @@ const SPEC = {
 const BASE = import.meta.env.BASE_URL;
 
 // Placeholder screen: tinted gradient + skeleton UI. Swap for a real <img> per project later.
-// `pages` > 1 stacks extra pages below so the film can scroll the screen like a recording.
-function Screen({ kind, pages = 1 }) {
+function Screen({ kind }) {
   return (
     <div className={`screen screen--${kind}`}>
-      <div className="screen__track" data-scroll={pages > 1 ? pages : undefined}>
-        <div className="screen__page">
-          <span className="screen__bar" />
-          <span className="screen__hero" />
-          <span className="screen__line" />
-          <span className="screen__line screen__line--short" />
-          <span className="screen__grid">
-            <i /><i /><i /><i />
-          </span>
-        </div>
-        {pages > 1 && (
-          <div className="screen__page screen__page--more">
-            <span className="screen__line" />
-            <span className="screen__grid">
-              <i /><i /><i /><i /><i /><i />
-            </span>
-            <span className="screen__line screen__line--short" />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Front-view iPhone (iPhone_Mockup_4.psd): flat front shot used as the film's opening "camera" shot.
-function PhoneFront() {
-  return (
-    <div className="phone-front">
-      <img className="phone-front__frame" src={`${BASE}work/iphone-front.webp`} alt="" draggable="false" />
-      <div className="phone-front__screen">
-        <Screen kind="app" pages={2} />
-        <span className="phone__island" />
-      </div>
-      <img className="phone-front__glare" src={`${BASE}work/iphone-front-glare.webp`} alt="" draggable="false" />
+      <span className="screen__bar" />
+      <span className="screen__hero" />
+      <span className="screen__line" />
+      <span className="screen__line screen__line--short" />
+      <span className="screen__grid">
+        <i /><i /><i /><i />
+      </span>
     </div>
   );
 }
@@ -106,7 +78,7 @@ function Phone({ back }) {
   }, []);
   return (
     <div className={`phone-slot${back ? ' phone-slot--back' : ''}`}>
-      <div className="phone" ref={box}>
+      <div className="phone" ref={box} data-w="device">
         <img className="phone__frame" src={`${BASE}work/iphone.webp`} alt="" draggable="false" />
         <div className="phone__screen" ref={screen}>
           <Screen kind="app" />
@@ -145,11 +117,11 @@ function Laptop() {
     return () => ro.disconnect();
   }, []);
   return (
-    <div className="laptop" ref={box}>
+    <div className="laptop" ref={box} data-w="device">
       <img className="laptop__frame" src={`${BASE}work/devices.webp`} alt="" draggable="false" />
       {['laptop', 'phone'].map(id => (
         <div key={id} className={`scene__screen scene__screen--${id}`} ref={el => (screens.current[id] = el)}>
-          <Screen kind={id === 'laptop' ? 'web' : 'app'} pages={id === 'laptop' ? 2 : 1} />
+          <Screen kind={id === 'laptop' ? 'web' : 'app'} />
         </div>
       ))}
       <img className="laptop__glare" src={`${BASE}work/devices-glare.webp`} alt="" draggable="false" />
@@ -157,54 +129,11 @@ function Laptop() {
   );
 }
 
-// Device "film", in the spirit of slapps' video mockups, made from 2D PSD shots:
-//   App:  front iPhone swings in (3D turn) → camera pushes in while the screen scrolls →
-//         zoom-through cut → angled iPhone pair settles.
-//   Web:  camera starts close on the MacBook display while it scrolls → pulls out to the full scene.
-// Swap the shots for real 3D models later; the timing can stay.
-function film(stageEl) {
-  const tl = gsap.timeline();
-  gsap.set(stageEl.querySelectorAll('.shot'), { x: 0, y: 0, rotation: 0, scale: 1, filter: 'none' }); // undo the exit tween / earlier films
-  const front = stageEl.querySelector('.shot--front');
-  const pair = stageEl.querySelector('.shot--pair');
-  const scene = stageEl.querySelector('.shot--scene');
-  const scroll = track => {
-    const pages = Number(track.dataset.scroll);
-    return { yPercent: -100 * (pages - 1) * 0.82, duration: 2.1, ease: 'sine.inOut' };
-  };
-
-  gsap.set(stageEl, { clearProps: 'clipPath' });
-  if (front && pair) {
-    const track = front.querySelector('[data-scroll]');
-    gsap.set(pair, { autoAlpha: 0 });
-    gsap.set(track, { yPercent: 0 });
-    tl.fromTo(front, { autoAlpha: 0, rotationY: -38, rotationX: 14, rotationZ: -6, scale: 0.78, y: 70, filter: 'blur(0px)' },
-      { autoAlpha: 1, rotationY: 0, rotationX: 0, rotationZ: 0, scale: 1, y: 0, duration: 1.4, ease: 'power3.inOut' }, 0)
-      .to(front, { scale: 1.08, duration: 2.3, ease: 'sine.inOut' }, 1.2)
-      .to(track, scroll(track), 1.1)
-      .to(front, { scale: 1.6, autoAlpha: 0, filter: 'blur(14px)', duration: 0.6, ease: 'power2.in' }, 3.3)
-      .fromTo(pair, { autoAlpha: 0, scale: 0.86, filter: 'blur(10px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 1.1, ease: 'expo.out' }, 3.62)
-      .fromTo(pair.querySelectorAll('.phone'), { x: 50 }, { x: 0, duration: 1.2, stagger: 0.08, ease: 'expo.out' }, 3.62); // inner .phone: the slots keep their CSS offsets
-  } else if (scene) {
-    const track = scene.querySelector('[data-scroll]');
-    gsap.set(track, { yPercent: 0 });
-    // Laptop display centre, as a share of the scene (from the PSD quad).
-    // While zoomed in, the stage frames the shot like a camera; the frame opens up as it pulls out.
-    tl.fromTo(stageEl, { clipPath: 'inset(0% 0% 0% 0% round 20px)' }, { clipPath: 'inset(-40% -40% -40% -40% round 0px)', duration: 1.8, ease: 'power3.inOut', clearProps: 'clipPath' }, 1.5)
-      .fromTo(scene, { autoAlpha: 0, scale: 1.9, transformOrigin: '34% 36%' }, { autoAlpha: 1, duration: 0.5, ease: 'power1.out' }, 0)
-      .to(track, scroll(track), 0.3)
-      .to(scene, { scale: 1, duration: 1.8, ease: 'power3.inOut' }, 1.5);
-  }
-  return tl;
-}
-
 export default function Work() {
   const root = useRef(null);
   const card = useRef(null);
   const stage = useRef(null);
   const busy = useRef(false);
-  const reel = useRef(null); // the running device film
-  const seen = useRef(false); // has the stage been scrolled into view yet
   const [type, setType] = useState('app');
   const [shown, setShown] = useState(projects[0].id);
   const reduce = prefersReducedMotion();
@@ -221,7 +150,6 @@ export default function Work() {
     };
     if (reduce) return swap();
     busy.current = true;
-    reel.current?.kill();
     gsap
       .timeline({ onComplete: swap })
       .to(card.current.querySelectorAll('[data-w="text"]'), { y: -14, autoAlpha: 0, duration: 0.28, stagger: 0.03, ease: 'power2.in' }, 0)
@@ -235,32 +163,14 @@ export default function Work() {
   };
 
   // Incoming animation for the newly shown project.
-  // The device side plays a short slapps-style "film" built from the PSD shots (see film()).
   useLayoutEffect(() => {
     const el = card.current;
     if (reduce || !el) return undefined;
     const tl = gsap.timeline({ onComplete: () => (busy.current = false) });
-    const stageEl = el.querySelector('.work__stage');
-    reel.current = film(stageEl);
-    let io;
-    if (!seen.current) {
-      // First project: hold the film until the stage is properly in view.
-      reel.current.pause(0);
-      io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        seen.current = true;
-        io.disconnect();
-        reel.current?.play(0);
-      }, { threshold: 0.45 });
-      io.observe(stageEl);
-    }
-    tl.fromTo(el.querySelectorAll('[data-w="text"]'), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'expo.out' }, 0.08)
+    tl.fromTo(el.querySelectorAll('[data-w="device"]'), { x: 60, y: 30, autoAlpha: 0, rotate: 4 }, { x: 0, y: 0, autoAlpha: 1, rotate: 0, duration: 1, stagger: 0.08, ease: 'expo.out' }, 0)
+      .fromTo(el.querySelectorAll('[data-w="text"]'), { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.06, ease: 'expo.out' }, 0.08)
       .fromTo(el.querySelectorAll('[data-w="tag"]'), { y: 10, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.05, ease: 'expo.out' }, 0.25);
-    return () => {
-      tl.kill();
-      io?.disconnect();
-      reel.current?.kill();
-    };
+    return () => tl.kill();
   }, [shown, reduce]);
 
   // Section reveal on scroll (the title reveals itself via SplitText).
@@ -387,20 +297,11 @@ export default function Work() {
         <div className={`work__stage work__stage--${project.type}`} ref={stage} style={tint} data-reveal>
           {project.type === 'app' ? (
             <>
-              {!reduce && (
-                <div key="front" className="shot shot--front" data-w="device">
-                  <PhoneFront />
-                </div>
-              )}
-              <div key="pair" className="shot shot--pair" data-w="device">
-                <Phone back />
-                <Phone />
-              </div>
+              <Phone back />
+              <Phone />
             </>
           ) : (
-            <div key="scene" className="shot shot--scene" data-w="device">
-              <Laptop />
-            </div>
+            <Laptop />
           )}
         </div>
 
