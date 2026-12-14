@@ -268,6 +268,7 @@ export default function Work() {
                 {['app', 'web'].map(t => (
                   <button key={t} type="button" aria-pressed={type === t} onClick={() => type !== t && go(projects.find(p => p.type === t).id, t)}>
                     {t === 'app' ? 'App' : 'Web'}
+                    <span className="work__num">{projects.filter(p => p.type === t).length}</span>
                   </button>
                 ))}
               </div>
