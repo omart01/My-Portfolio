@@ -56,7 +56,6 @@ export default function Desk() {
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
       const beam = dimBeam(walked);
-      if (!desk) return;
       const lid = inOut(span(walked, -0.5 * vh, 0.4 * vh));
       const dolly = inOut(span(walked, 0.1 * vh, TRAVEL * vh));
       const on = span(lid, 0.6, 0.95);
@@ -69,6 +68,7 @@ export default function Desk() {
         if (now) el.style.transform = 'none';
       }
       if (now) return; // fully inside: it is just a page, nothing to draw
+      if (!desk) return; // still loading: the wall stays empty for a moment
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
       const { quad, lampAt } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
@@ -91,14 +91,20 @@ export default function Desk() {
     window.addEventListener('pointermove', onMove, { passive: true });
 
     // Build the scene while the visitor is still on the wall, so arriving never stutters.
-    const build = () => {
-      if (desk) return;
+    let started = false;
+    let gone = false;
+    const build = async () => {
+      if (started || gone) return;
+      started = true;
+      let made;
       try {
-        desk = createDesk(canvas.current);
+        made = await createDesk(canvas.current);
       } catch {
-        setFlat(true);
+        if (!gone) setFlat(true);
         return;
       }
+      if (gone) return made.dispose();
+      desk = made;
       desk.resize(vw, vh);
       desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
     };
@@ -118,6 +124,7 @@ export default function Desk() {
     io.observe(section);
 
     return () => {
+      gone = true;
       io.disconnect();
       ro.disconnect();
       gsap.ticker.remove(frame);
