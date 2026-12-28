@@ -290,3 +290,29 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .paper__company, .reader__sheet .paper__company { font-size: 28px; }
   .paper__stat strong { font-size: 60px; }
 }
+
+/* ========== Desk: a 3D scene whose laptop display is the Selected Works section ========== */
+.desk { --paper: #f1f0ed; position: relative; overflow-x: clip; }
+.desk--flat { background: var(--paper); }
+.desk__view { position: sticky; top: 0; height: 100vh; height: 100svh; }
+/* lamp light on the wall; reaches up past the desk so there is no edge between the two sections */
+.desk__glow { position: absolute; left: -70vh; top: -70vh; width: 140vh; height: 140vh; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(255 176 104 / 0.3), rgb(255 160 90 / 0.13) 35%, rgb(255 150 80 / 0.04) 68%, transparent); }
+.desk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; background: var(--paper); transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
+.desk.is-inside .desk__view { background: var(--paper); }
+.desk.is-inside .desk__canvas, .desk.is-inside .desk__glow { visibility: hidden; }
+.desk.is-inside .desk__screen { opacity: 1 !important; pointer-events: auto; }
+
+/* Selected Works on the light display: same layout, ink on paper */
+.work--screen { --text: #17181c; --muted: #565963; --line: rgb(23 24 28 / 0.16); color: var(--text); display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: clamp(40px, 6vh, 72px); }
+.work--screen .work__desc { color: rgb(23 24 28 / 0.8); }
+.work--screen .work__meta li { background: rgb(23 24 28 / 0.04); border-color: var(--line); }
+.work--screen .work__filter { border-color: var(--line); }
+.work--screen .work__filter button[aria-pressed='true'] { color: #f3f4f6; }
+.work--screen .work__num { background: rgb(23 24 28 / 0.08); }
+.work--screen .work__filter button[aria-pressed='true'] .work__num { background: rgb(255 255 255 / 0.16); }
+.work--screen .work__icon { box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.35); }
+.work--screen .phone__frame { filter: drop-shadow(0 30px 34px rgb(0 0 0 / 0.28)); }
+.work--screen .laptop__frame { filter: drop-shadow(0 26px 32px rgb(0 0 0 / 0.24)); }
+.work--screen .phone-slot--back { filter: brightness(0.82); }
+@media (min-width: 1101px) { .work--screen .work__stage--app { height: clamp(360px, 62vh, 640px); } }

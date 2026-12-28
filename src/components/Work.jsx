@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { projects } from '../data/work';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../lib/motion';
+import { screenMatrix } from '../lib/screenMatrix';
 import SplitText from './reactbits/SplitText';
 import SpecularButton from './reactbits/SpecularButton';
 
@@ -28,6 +29,9 @@ const SPEC = {
   proximity: 250
 };
 
+// On the light desk screen the button is solid ink instead of glass.
+const SPEC_LIGHT = { ...SPEC, tint: '#17181c', tintOpacity: 1, baseColor: '#17181c' };
+
 const BASE = import.meta.env.BASE_URL;
 
 // Placeholder screen: tinted gradient + skeleton UI. Swap for a real <img> per project later.
@@ -53,24 +57,11 @@ const QUAD = [[82.59, 96.04], [879.63, 31.81], [876.19, 2121.95], [83.0, 2275.04
 const SCREEN_W = 330; // screen element's own size (1320 × 2868 @ 1/4)
 const SCREEN_H = 717;
 
-// Projective map of a W×H element onto a quad (TL, TR, BR, BL), scaled by k, as a CSS matrix3d.
-function screenMatrix(k, quad = QUAD, W = SCREEN_W, H = SCREEN_H) {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad.map(([x, y]) => [x * k, y * k]);
-  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
-  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
-  const den = dx1 * dy2 - dx2 * dy1;
-  const g = (dx3 * dy2 - dx2 * dy3) / den;
-  const h = (dx1 * dy3 - dx3 * dy1) / den;
-  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3;
-  const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
-  return `matrix3d(${a / W},${d / W},0,${g / W},${b / H},${e / H},0,${h / H},0,0,1,0,${x0},${y0},0,1)`;
-}
-
 function Phone({ back }) {
   const box = useRef(null);
   const screen = useRef(null);
   useLayoutEffect(() => {
-    const fit = () => { screen.current.style.transform = screenMatrix(box.current.offsetHeight / PHONE_H); };
+    const fit = () => { screen.current.style.transform = screenMatrix(box.current.offsetHeight / PHONE_H, QUAD, SCREEN_W, SCREEN_H); };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(box.current);
@@ -129,7 +120,8 @@ function Laptop() {
   );
 }
 
-export default function Work() {
+// onScreen: shown inside the desk's laptop (light theme, no scroll reveals: the camera move is the reveal).
+export default function Work({ onScreen = false }) {
   const root = useRef(null);
   const card = useRef(null);
   const stage = useRef(null);
@@ -175,7 +167,7 @@ export default function Work() {
 
   // Section reveal on scroll (the title reveals itself via SplitText).
   useEffect(() => {
-    if (reduce) return undefined;
+    if (reduce || onScreen) return undefined;
     const tween = gsap.from(root.current.querySelectorAll('[data-reveal]'), {
       y: 60,
       autoAlpha: 0,
@@ -189,7 +181,7 @@ export default function Work() {
       tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, [reduce]);
+  }, [reduce, onScreen]);
 
   // Gentle tilt of the mockups toward the pointer.
   useEffect(() => {
@@ -244,20 +236,26 @@ export default function Work() {
   const tint = { filter: project.hue ? `hue-rotate(${project.hue}deg)` : undefined };
 
   return (
-    <section className="work" id="work" ref={root} aria-labelledby="work-title">
-      <SplitText
-        tag="h2"
-        text="Selected Works"
-        className="work__title"
-        splitType="chars"
-        delay={22}
-        duration={1.1}
-        ease="expo.out"
-        from={{ opacity: 0, y: 60 }}
-        to={{ opacity: 1, y: 0 }}
-        textAlign="left"
-      />
-      <span id="work-title" className="sr-only">Selected Works</span>
+    <section className={`work${onScreen ? ' work--screen' : ''}`} id="work" ref={root} aria-labelledby="work-title">
+      {onScreen ? (
+        <h2 id="work-title" className="work__title">Selected Works</h2>
+      ) : (
+        <>
+          <SplitText
+            tag="h2"
+            text="Selected Works"
+            className="work__title"
+            splitType="chars"
+            delay={22}
+            duration={1.1}
+            ease="expo.out"
+            from={{ opacity: 0, y: 60 }}
+            to={{ opacity: 1, y: 0 }}
+            textAlign="left"
+          />
+          <span id="work-title" className="sr-only">Selected Works</span>
+        </>
+      )}
 
       <div className="work__body" ref={card}>
         <div className="work__side">
@@ -288,7 +286,7 @@ export default function Work() {
             </div>
             <p className="work__desc" data-w="text">{project.desc}</p>
             <div data-w="text">
-              <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={8} className="work__cta">
+              <SpecularButton {...(onScreen ? SPEC_LIGHT : SPEC)} as="a" href={project.href} size="lg" radius={8} className="work__cta">
                 View case study <span aria-hidden="true">→</span>
               </SpecularButton>
             </div>

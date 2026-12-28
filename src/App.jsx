@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import Hero from './components/Hero';
 import Onboarding from './components/Onboarding';
-// import Work from './components/Work'; // Selected Works is hidden for now: restore this line and <Work /> below
 import Experience from './components/Experience';
+import Desk from './components/Desk';
 import SideRays from './components/reactbits/SideRays';
 import { startSmoothScroll } from './lib/motion';
 
@@ -30,8 +30,8 @@ export default function App() {
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
       <Hero entered={phase === 'done'} onLanyard={onLanyard} />
-      {/* {phase === 'done' && <Work />} */}
       {phase === 'done' && <Experience />}
+      {phase === 'done' && <Desk />}
       {phase !== 'done' && (
         <Onboarding
           hand={hand}
