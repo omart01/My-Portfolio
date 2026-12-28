@@ -222,3 +222,80 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .work__picker { gap: 10px; }
   .work__thumbs { gap: 6px; }
 }
+
+/* ========== Experience: papers pinned to the wall ========== */
+/* The page background is the wall. Paper matches the lanyard card: off-white, dark ink, mono details. */
+.exp { --ink: #17181c; --ink-soft: #565963; position: relative; padding: clamp(48px, 7vw, 96px) var(--pad) clamp(80px, 10vw, 140px); }
+.exp__title { display: block !important; margin: 0; font-size: var(--h-size); font-weight: 600; line-height: 1.02; letter-spacing: -0.035em; }
+.exp__track { position: relative; display: flex; flex-direction: column; gap: 72px; }
+.exp__thread { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.exp__thread path { fill: none; stroke: rgb(255 255 255 / 0.42); stroke-width: 1.25; } /* same rope as the hanging icons */
+
+.paper { position: relative; flex: none; width: min(100%, 440px); transform-origin: 50% 14px; }
+.paper:nth-of-type(odd) { align-self: flex-start; }
+.paper:nth-of-type(even) { align-self: flex-end; }
+.paper, .reader__sheet {
+  display: flex; flex-direction: column; padding: 44px 28px 24px; border-radius: 3px;
+  background-color: #f1f0ed; color: var(--ink); box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), 0 30px 50px -18px rgb(0 0 0 / 0.8);
+}
+.paper p, .reader__sheet p { margin: 0; }
+.paper__row, .paper__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font: 400 13px/1.5 'JetBrains Mono', ui-monospace, monospace; color: var(--ink-soft); }
+.paper__company { margin: 28px 0 6px; font-size: 32px; font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; text-wrap: balance; }
+.paper__title { font-size: 17px; font-weight: 500; line-height: 1.4; }
+.paper__line { padding-top: 16px; font-size: 17px; line-height: 1.55; text-wrap: pretty; }
+.paper__foot { align-items: center; margin-top: auto; padding-top: 28px; }
+.paper__open { padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px/1.5 var(--font); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
+.paper .paper__open::after { content: ''; position: absolute; inset: 0; z-index: 2; } /* the whole paper opens */
+.paper__open:focus-visible { outline: 2px solid #0a7a55; outline-offset: 4px; }
+.paper__shade { position: absolute; inset: 0; border-radius: inherit; background: #06070a; opacity: 0; pointer-events: none; }
+.paper__sticker { position: absolute; right: 26px; top: 84px; width: 56px; height: 56px; border-radius: 22.5%; transform: rotate(6deg); box-shadow: 0 3px 8px rgb(0 0 0 / 0.3); }
+.paper__stat { display: flex; align-items: baseline; gap: 10px; padding-top: 20px; font-size: 17px; }
+.paper__stat strong { font-size: 72px; font-weight: 600; line-height: 1; letter-spacing: -0.05em; }
+
+/* Push pin: dark metal like the lanyard clip; emerald marks the current job */
+.pin { position: absolute; z-index: 3; left: 50%; top: 6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #a4a8b3, #3a3d46 45%, #15161a); box-shadow: 0 5px 6px rgb(0 0 0 / 0.45); }
+.pin--now { background: radial-gradient(circle at 35% 30%, #9ff3d3, #10b981 45%, #06573c); }
+
+/* Paper kinds */
+.paper--note { background-image: repeating-linear-gradient(transparent 0 27px, rgb(40 60 110 / 0.13) 27px 28px); }
+.paper--grid { background-image: linear-gradient(rgb(40 60 110 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(40 60 110 / 0.09) 1px, transparent 1px); background-size: 20px 20px; }
+.paper.paper--sheet { background: none; } /* two sheets: a darker one behind, the readable one on top */
+.paper--sheet::before, .paper--sheet::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 3px; background: #f1f0ed; }
+.paper--sheet::before { background: #c4c3bf; transform: rotate(2.2deg); transform-origin: 50% 14px; }
+.paper--index .paper__row { padding-bottom: 12px; border-bottom: 1px solid rgb(180 50 50 / 0.45); }
+.paper--index .paper__company { margin-top: 20px; }
+.paper--card { border-radius: 20px; background-color: #fff; overflow: hidden; }
+/* the current job is the lanyard card from the hero */
+.paper--card .paper__foot { margin-top: 0; padding-top: 14px; }
+.paper__portrait { width: 80%; aspect-ratio: 1024 / 830; margin: 16px auto -24px; object-fit: cover; object-position: 0 41%; }
+
+/* Wide screens: stick, and walk sideways along the wall */
+.exp--wall { padding: 0; }
+.exp--wall .exp__view { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.exp--wall .exp__track { width: max-content; height: 100%; flex-direction: row; align-items: flex-start; gap: clamp(90px, 9vw, 150px); padding: 0 max(var(--pad), 22vw) 0 var(--pad); will-change: transform; }
+.exp--wall .exp__title { align-self: center; width: min-content; min-width: 4.2em; }
+.exp--wall .paper { align-self: flex-start; will-change: transform; }
+.exp--wall .paper.paper--note { width: 390px; min-height: 330px; margin-top: calc(50svh - 160px); }
+.exp--wall .paper.paper--grid { width: 370px; min-height: 330px; margin-top: calc(50svh - 240px); }
+.exp--wall .paper.paper--sheet { width: 460px; min-height: 460px; margin-top: calc(50svh - 210px); }
+.exp--wall .paper.paper--index { width: 420px; min-height: 320px; margin-top: calc(50svh - 250px); }
+.exp--wall .paper.paper--card { width: 440px; min-height: 0px; margin-top: calc(50svh - 270px); }
+
+/* An opened paper */
+.reader { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 20px; border: 0; background: none; overflow: hidden; }
+.reader[open] { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
+.reader::backdrop { background: none; }
+.reader__dim { position: fixed; inset: 0; background: rgb(6 7 10 / 0.78); }
+.reader__sheet { --ink: #17181c; --ink-soft: #565963; position: relative; width: min(100%, 600px); max-height: 100%; padding: 36px clamp(24px, 5vw, 44px) 28px; overflow-y: auto; overscroll-behavior: contain; outline: none; will-change: transform; }
+.reader__sheet.paper--sheet::before, .reader__sheet.paper--sheet::after { display: none; }
+.reader__sheet .paper__company { font-size: clamp(32px, 6vw, 44px); padding-right: 72px; }
+.reader__sheet .paper__sticker { right: clamp(24px, 5vw, 44px); }
+.paper__more { margin: 20px 0 0; padding: 0; list-style: none; }
+.paper__more li { padding: 12px 0; border-top: 1px solid rgb(23 24 28 / 0.14); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+
+@media (max-width: 700px) {
+  .paper { width: min(100%, 340px); padding: 40px 22px 20px; }
+  .paper__portrait { margin-bottom: -20px; }
+  .paper__company, .reader__sheet .paper__company { font-size: 28px; }
+  .paper__stat strong { font-size: 60px; }
+}

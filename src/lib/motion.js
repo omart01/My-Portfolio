@@ -33,4 +33,6 @@ export function startSmoothScroll() {
   return lenis;
 }
 
+export const getLenis = () => lenis;
+
 export { gsap, ScrollTrigger };

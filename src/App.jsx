@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import Hero from './components/Hero';
 import Onboarding from './components/Onboarding';
 import Work from './components/Work';
+import Experience from './components/Experience';
 import SideRays from './components/reactbits/SideRays';
 import { startSmoothScroll } from './lib/motion';
 
@@ -30,6 +31,7 @@ export default function App() {
       </div>
       <Hero entered={phase === 'done'} onLanyard={onLanyard} />
       {phase === 'done' && <Work />}
+      {phase === 'done' && <Experience />}
       {phase !== 'done' && (
         <Onboarding
           hand={hand}
