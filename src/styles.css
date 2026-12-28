@@ -275,10 +275,10 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .exp--wall .exp__track { width: max-content; height: 100%; flex-direction: row; align-items: flex-start; gap: clamp(90px, 9vw, 150px); padding: 0 max(var(--pad), 22vw) 0 var(--pad); will-change: transform; }
 .exp--wall .exp__title { align-self: center; width: min-content; min-width: 4.2em; }
 .exp--wall .paper { align-self: flex-start; will-change: transform; }
-.exp--wall .paper.paper--note { width: 390px; min-height: 330px; margin-top: calc(50svh - 160px); }
-.exp--wall .paper.paper--grid { width: 370px; min-height: 330px; margin-top: calc(50svh - 240px); }
-.exp--wall .paper.paper--sheet { width: 460px; min-height: 460px; margin-top: calc(50svh - 210px); }
-.exp--wall .paper.paper--index { width: 420px; min-height: 320px; margin-top: calc(50svh - 250px); }
+.exp--wall .paper.paper--note { width: 390px; min-height: 330px; margin-top: calc(50svh - 230px); }
+.exp--wall .paper.paper--grid { width: 370px; min-height: 330px; margin-top: calc(50svh - 130px); }
+.exp--wall .paper.paper--sheet { width: 460px; min-height: 460px; margin-top: calc(50svh - 230px); }
+.exp--wall .paper.paper--index { width: 420px; min-height: 320px; margin-top: calc(50svh - 150px); }
 .exp--wall .paper.paper--card { width: 440px; min-height: 0px; margin-top: calc(50svh - 270px); }
 
 /* An opened paper */
