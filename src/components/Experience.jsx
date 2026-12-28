@@ -291,7 +291,6 @@ export default function Experience() {
                   </button>
                 )}
               </div>
-              {job.current && <img className="paper__portrait" src={`${BASE}card/card-portrait.webp`} alt="" draggable="false" />}
               <span className="paper__shade" aria-hidden="true" />
             </article>
           ))}
