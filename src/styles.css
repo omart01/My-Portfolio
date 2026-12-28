@@ -248,7 +248,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .paper .paper__open::after { content: ''; position: absolute; inset: 0; z-index: 2; } /* the whole paper opens */
 .paper__open:focus-visible { outline: 2px solid #0a7a55; outline-offset: 4px; }
 .paper__shade { position: absolute; inset: 0; border-radius: inherit; background: #06070a; opacity: 0; pointer-events: none; }
-.paper__sticker { position: absolute; right: 26px; top: 84px; width: 56px; height: 56px; border-radius: 22.5%; transform: rotate(6deg); box-shadow: 0 3px 8px rgb(0 0 0 / 0.3); }
 .paper__stat { display: flex; align-items: baseline; gap: 10px; padding-top: 20px; font-size: 17px; }
 .paper__stat strong { font-size: 72px; font-weight: 600; line-height: 1; letter-spacing: -0.05em; }
 
@@ -257,8 +256,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .pin--now { background: radial-gradient(circle at 35% 30%, #9ff3d3, #10b981 45%, #06573c); }
 
 /* Paper kinds */
-.paper--note { background-image: repeating-linear-gradient(transparent 0 27px, rgb(40 60 110 / 0.13) 27px 28px); }
-.paper--grid { background-image: linear-gradient(rgb(40 60 110 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(40 60 110 / 0.09) 1px, transparent 1px); background-size: 20px 20px; }
 .paper.paper--sheet { background: none; } /* two sheets: a darker one behind, the readable one on top */
 .paper--sheet::before, .paper--sheet::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 3px; background: #f1f0ed; }
 .paper--sheet::before { background: #c4c3bf; transform: rotate(2.2deg); transform-origin: 50% 14px; }
@@ -275,8 +272,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .exp--wall .exp__track { width: max-content; height: 100%; flex-direction: row; align-items: flex-start; gap: clamp(90px, 9vw, 150px); padding: 0 max(var(--pad), 22vw) 0 var(--pad); will-change: transform; }
 .exp--wall .exp__title { align-self: center; width: min-content; min-width: 4.2em; }
 .exp--wall .paper { align-self: flex-start; will-change: transform; }
-.exp--wall .paper.paper--note { width: 390px; min-height: 330px; margin-top: calc(50svh - 230px); }
-.exp--wall .paper.paper--grid { width: 370px; min-height: 330px; margin-top: calc(50svh - 130px); }
 .exp--wall .paper.paper--sheet { width: 460px; min-height: 460px; margin-top: calc(50svh - 230px); }
 .exp--wall .paper.paper--index { width: 420px; min-height: 320px; margin-top: calc(50svh - 150px); }
 .exp--wall .paper.paper--card { width: 440px; min-height: 0px; margin-top: calc(50svh - 270px); }
@@ -288,8 +283,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .reader__dim { position: fixed; inset: 0; background: rgb(6 7 10 / 0.78); }
 .reader__sheet { --ink: #17181c; --ink-soft: #565963; position: relative; width: min(100%, 600px); max-height: 100%; padding: 36px clamp(24px, 5vw, 44px) 28px; overflow-y: auto; overscroll-behavior: contain; outline: none; will-change: transform; }
 .reader__sheet.paper--sheet::before, .reader__sheet.paper--sheet::after { display: none; }
-.reader__sheet .paper__company { font-size: clamp(32px, 6vw, 44px); padding-right: 72px; }
-.reader__sheet .paper__sticker { right: clamp(24px, 5vw, 44px); }
+.reader__sheet .paper__company { font-size: clamp(32px, 6vw, 44px); }
 .paper__more { margin: 20px 0 0; padding: 0; list-style: none; }
 .paper__more li { padding: 12px 0; border-top: 1px solid rgb(23 24 28 / 0.14); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
 

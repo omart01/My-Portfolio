@@ -25,7 +25,6 @@ function Face({ job, heading: H = 'h3' }) {
         <span>{job.dates}</span>
         <span>{job.type}</span>
       </p>
-      {job.icon && <img className="paper__sticker" src={BASE + job.icon} alt="" width="56" height="56" />}
       <H className="paper__company">{job.company}</H>
       <p className="paper__title">{job.title}</p>
       {job.stat && (

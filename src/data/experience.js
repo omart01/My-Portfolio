@@ -12,6 +12,7 @@ export const jobs = [
     id: 'innovera', paper: 'index',
     company: 'innovera', title: 'UI/UX Designer', type: 'Part-time',
     dates: 'Sep – Oct 2026', length: '2 mos', place: 'Cairo, Egypt · Hybrid',
+    stat: ['276', 'screens designed'],
     line: 'I designed a learning platform for children, their parents and their instructors.',
     more: [
       'Instructor dashboards for courses, student activity and learning content.',
@@ -25,7 +26,6 @@ export const jobs = [
     id: 'stllr', paper: 'sheet',
     company: 'Stllr Network', title: 'Mid Product Designer', type: 'Full-time',
     dates: 'Aug 2024 – Oct 2026', length: '2 yrs 3 mos', place: 'Saudi Arabia · Remote',
-    icon: 'work/stllr.webp',
     stat: ['200+', 'screens designed'],
     line: 'I designed the platform where brands and creators make video campaigns together.',
     more: [
@@ -37,7 +37,7 @@ export const jobs = [
     ]
   },
   {
-    id: 'alyafour', paper: 'grid',
+    id: 'alyafour', paper: 'index',
     company: 'Al Yafour Construction', title: 'UI/UX Designer', type: 'Freelance',
     dates: 'Apr – Jun 2024', length: '3 mos', place: 'UAE · Remote',
     line: 'I designed the company’s official website.',
@@ -45,17 +45,6 @@ export const jobs = [
       'Researched who visits the site and what they need from it.',
       'Used wireframes and prototypes to test ideas early.',
       'Kept the navigation simple and easy to follow.'
-    ]
-  },
-  {
-    id: 'bayanatz', paper: 'note',
-    company: 'Bayanatz', title: 'UI/UX Designer', type: 'Internship',
-    dates: 'Jun – Sep 2023', length: '4 mos', place: 'Cairo, Egypt · Remote',
-    line: 'I took a digital transformation product from mobile to tablet.',
-    more: [
-      'Wireframed and prototyped websites and tablet screens in Figma.',
-      'Helped build a school management system.',
-      'Made a design system, with a component for each element.'
     ]
   }
 ];
