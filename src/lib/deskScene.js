@@ -326,7 +326,8 @@ export function createDesk(canvas) {
     shadowLid = -1;
   };
 
-  const render = ({ lid, dolly, on, power, px, py, time }) => {
+  const render = ({ lid, dolly, on, power, beam: beamLeft, px, py, time }) => {
+    beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
     spot.intensity = 200 * power;
     lamp.inner.material.color.copy(innerColor).multiplyScalar(0.08 + 0.92 * power);
     lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * power);

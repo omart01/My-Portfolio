@@ -33,6 +33,7 @@ export default function Desk() {
     let extra = 0; // how much taller than the screen the work section is
     let near = false;
     let inside = null;
+    const rays = document.querySelector('.page-bg .side-rays'); // the page's light beam
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
     const measure = () => {
@@ -44,9 +45,18 @@ export default function Desk() {
       desk?.resize(vw, vh);
     };
 
+    // The beam dims to nothing while the desk arrives, so the lamp takes over as the only light.
+    const dimBeam = walked => {
+      const left = 1 - inOut(span(walked, -vh, -0.12 * vh));
+      rays.style.opacity = left;
+      rays.style.display = left > 0 ? '' : 'none'; // also pauses its rendering
+      return left;
+    };
+
     const frame = time => {
-      if (!desk) return;
       const walked = -section.getBoundingClientRect().top;
+      const beam = dimBeam(walked);
+      if (!desk) return;
       const lid = inOut(span(walked, -0.5 * vh, 0.4 * vh));
       const dolly = inOut(span(walked, 0.1 * vh, TRAVEL * vh));
       const on = span(lid, 0.6, 0.95);
@@ -61,7 +71,7 @@ export default function Desk() {
       if (now) return; // fully inside: it is just a page, nothing to draw
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const { quad, lampAt } = desk.render({ lid, dolly, on, power, px: mouse.x, py: mouse.y, time });
+      const { quad, lampAt } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
       glow.current.style.transform = `translate3d(${lampAt[0]}px,${lampAt[1]}px,0) scale(${lampAt[2]})`;
       glow.current.style.opacity = power * (1 - dolly);
       el.style.opacity = quad ? on : 0;
@@ -90,7 +100,7 @@ export default function Desk() {
         return;
       }
       desk.resize(vw, vh);
-      desk.render({ lid: 0, dolly: 0, on: 0, power: 1, px: 0, py: 0, time: 0 });
+      desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
     };
     const idle = window.requestIdleCallback ? requestIdleCallback(build, { timeout: 2500 }) : setTimeout(build, 1200);
 
@@ -100,7 +110,10 @@ export default function Desk() {
       if (near) {
         build();
         gsap.ticker.add(frame);
-      } else gsap.ticker.remove(frame);
+      } else {
+        gsap.ticker.remove(frame);
+        dimBeam(-section.getBoundingClientRect().top);
+      }
     }, { rootMargin: '10% 0px' });
     io.observe(section);
 
@@ -112,6 +125,7 @@ export default function Desk() {
       clearTimeout(idle);
       window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', onMove);
+      rays.style.opacity = rays.style.display = '';
       desk?.dispose();
       section.style.height = '';
     };
