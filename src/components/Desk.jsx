@@ -15,6 +15,17 @@ const clamp01 = gsap.utils.clamp(0, 1);
 const span = (v, a, b) => clamp01((v - a) / (b - a));
 const inOut = gsap.parseEase('sine.inOut');
 
+// Outline of the display: rounded top corners and a notch, both shrinking to a plain rectangle as k goes to 0
+function displayShape({ notch, corner }, k, w, h) {
+  if (k <= 0) return '';
+  const c = corner * k;
+  const d = notch[1] * k;
+  const r = Math.min(d, notch[1] * 0.3);
+  const a = (w - notch[0]) / 2;
+  const b = (w + notch[0]) / 2;
+  return `path("M0 ${c}A${c} ${c} 0 0 1 ${c} 0H${a}V${d - r}A${r} ${r} 0 0 0 ${a + r} ${d}H${b - r}A${r} ${r} 0 0 0 ${b} ${d - r}V0H${w - c}A${c} ${c} 0 0 1 ${w} ${c}V${h}H0Z")`;
+}
+
 export default function Desk() {
   const root = useRef(null);
   const canvas = useRef(null);
@@ -33,16 +44,23 @@ export default function Desk() {
     let extra = 0; // how much taller than the screen the work section is
     let near = false;
     let inside = null;
+    let cut = null; // the display's notch and corners
+    let shaped = -1;
     const rays = document.querySelector('.page-bg .side-rays'); // the page's light beam
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
+    const fit = () => {
+      if (!desk) return;
+      cut = desk.resize(vw, vh);
+      shaped = -1;
+    };
     const measure = () => {
       const view = canvas.current.parentElement;
       vw = view.clientWidth;
       vh = view.clientHeight;
       extra = Math.max(0, page.current.offsetHeight - vh);
       section.style.height = `${Math.round(vh * (1 + TRAVEL) + extra)}px`;
-      desk?.resize(vw, vh);
+      fit();
     };
 
     // The beam dims to nothing while the desk arrives, so the lamp takes over as the only light.
@@ -65,7 +83,11 @@ export default function Desk() {
       if (now !== inside) {
         inside = now;
         section.classList.toggle('is-inside', now);
-        if (now) el.style.transform = 'none';
+        if (now) {
+          el.style.transform = 'none';
+          el.style.clipPath = '';
+          shaped = -1;
+        }
       }
       if (now) return; // fully inside: it is just a page, nothing to draw
       if (!desk) return; // still loading: the wall stays empty for a moment
@@ -76,6 +98,12 @@ export default function Desk() {
       glow.current.style.opacity = power * (1 - dolly);
       el.style.opacity = quad ? on : 0;
       if (quad) el.style.transform = screenMatrix(1, quad, vw, vh);
+      // the display's own shape gives way to a plain page at the very end
+      const shape = 1 - span(dolly, 0.8, 0.97);
+      if (shape !== shaped) {
+        shaped = shape;
+        el.style.clipPath = displayShape(cut, shape, vw, vh);
+      }
     };
 
     const onMove = e => {
@@ -105,7 +133,7 @@ export default function Desk() {
       }
       if (gone) return made.dispose();
       desk = made;
-      desk.resize(vw, vh);
+      fit();
       desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
     };
     const idle = window.requestIdleCallback ? requestIdleCallback(build, { timeout: 2500 }) : setTimeout(build, 1200);

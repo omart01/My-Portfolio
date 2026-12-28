@@ -4,17 +4,19 @@
 // laptop's display lands in CSS pixels (TL, TR, BR, BL), so live HTML can be warped onto it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const LID_OPEN = THREE.MathUtils.degToRad(110);
 const W = 3.55; // laptop width, depth
-const D = 2.46;
-const SW = 3.4; // display
-const SH = 2.17;
-const SZ = 0.17 + SH / 2; // display centre, measured from the hinge
+const D = 2.513;
+const SW = 3.42; // display
+const SH = 2.2;
+const NOTCH = [0.32, 0.085];
+const CORNER = 0.09; // top corners of the display
+const SZ = 0.21 + SH / 2; // display centre, measured from the hinge
 
 const std = (color, roughness, metalness = 0, extra) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
@@ -36,45 +38,167 @@ const glowTexture = stops =>
     g.fillRect(0, 0, w, w);
   });
 
-function buildLaptop() {
-  const g = new THREE.Group();
-  const alu = std('#b9bcc2', 0.36, 0.9);
-  const base = new THREE.Mesh(new RoundedBoxGeometry(W, 0.152, D, 5, 0.06), alu);
-  base.position.y = 0.084;
-  g.add(base);
-  const top = 0.161;
+// Rounded rectangle in x/y; corners: [top, bottom] radii
+function roundRect(w, h, top, bottom = top) {
+  const x = w / 2;
+  const y = h / 2;
+  const q = Math.PI / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-x + bottom, -y);
+  s.lineTo(x - bottom, -y);
+  if (bottom) s.absarc(x - bottom, -y + bottom, bottom, -q, 0);
+  s.lineTo(x, y - top);
+  if (top) s.absarc(x - top, y - top, top, 0, q);
+  s.lineTo(-x + top, y);
+  if (top) s.absarc(-x + top, y - top, top, q, 2 * q);
+  s.lineTo(-x, -y + bottom);
+  if (bottom) s.absarc(-x + bottom, -y + bottom, bottom, 2 * q, 3 * q);
+  return s;
+}
+// A flat slab lying on y = 0 with rounded corners (r) and softened edges (e)
+function slab(w, d, h, r, e, segments = 12) {
+  const g = new THREE.ExtrudeGeometry(roundRect(w - 2 * e, d - 2 * e, Math.max(0.001, r - e)), {
+    depth: h - 2 * e, bevelThickness: e, bevelSize: e, bevelSegments: segments > 6 ? 4 : 2, curveSegments: segments
+  });
+  return g.translate(0, 0, e).rotateX(-Math.PI / 2);
+}
 
-  const well = new THREE.Mesh(new RoundedBoxGeometry(3.06, 0.01, 1.1, 2, 0.004), new THREE.MeshPhysicalMaterial({ color: '#030304', roughness: 0.9, specularIntensity: 0.1 }));
-  well.position.set(0, top, -0.46);
-  g.add(well);
-  // keys: 14 columns × 6 rows, with a wide space bar in the last row
-  const keys = [];
-  for (let r = 0; r < 6; r++)
-    for (let c = 0; c < 14; c++) {
-      if (r === 5 && c >= 4 && c <= 8) continue;
-      keys.push([-1.41 + c * 0.217, -0.905 + r * 0.178]);
-    }
-  const key = new THREE.InstancedMesh(new RoundedBoxGeometry(0.19, 0.03, 0.152, 2, 0.012), new THREE.MeshPhysicalMaterial({ color: '#08090b', roughness: 0.75, specularIntensity: 0.22 }), keys.length);
-  const m = new THREE.Matrix4();
-  keys.forEach(([x, z], i) => key.setMatrixAt(i, m.makeTranslation(x, top + 0.012, z)));
-  g.add(key);
-  const space = new THREE.Mesh(new RoundedBoxGeometry(1.058, 0.03, 0.152, 2, 0.012), key.material);
-  space.position.set(-1.41 + 6 * 0.217, top + 0.012, -0.905 + 5 * 0.178);
-  g.add(space);
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.86).rotateX(-Math.PI / 2), std('#a9acb3', 0.3, 0.85));
-  pad.position.set(0, top + 0.004, 0.68);
-  pad.userData.noShadow = true;
-  g.add(pad);
+// MacBook Air keyboard: [width in keys, legend, legend above it]
+const F = ['☀', '☀', '⊞', '⌕', '●', '☾', '◂◂', '▸||', '▸▸', '◂', '◂)', '◂))'];
+const chars = t => [...t].map(c => [1, c]);
+const pairs = t => t.split(' ').map(c => [1, c[1], c[0]]);
+const KEY_ROWS = [
+  [[1.5, 'esc'], ...F.map((c, i) => [1, `F${i + 1}`, c]), [1, 'id']],
+  [...pairs('~` !1 @2 #3 $4 %5 ^6 &7 *8 (9 )0 _- +='), [1.5, 'delete']],
+  [[1.5, 'tab'], ...chars('QWERTYUIOP'), ...pairs('{[ }] |\\')],
+  [[1.75, 'caps lock'], ...chars('ASDFGHJKL'), ...pairs(':; "\''), [1.75, 'return']],
+  [[2.25, 'shift'], ...chars('ZXCVBNM'), ...pairs('<, >. ?/'), [2.25, 'shift']],
+  [[1, 'fn'], [1, 'control', '⌃'], [1, 'option', '⌥'], [1.25, 'command', '⌘'], [5, ''], [1.25, 'command', '⌘'], [1, 'option', '⌥']]
+];
+const PITCH = 0.2224;
+const GAP = 0.018;
+const ROW = 0.2164;
+
+function buildKeyboard() {
+  const KW = 14.5 * PITCH;
+  const KD = 6 * ROW;
+  const parts = [];
+  const px = 640; // texture pixels per unit
+  const legends = canvasTexture(Math.round(KW * px), Math.round(KD * px), g => {
+    g.fillStyle = '#fff';
+    const text = (t, x, y, size, align = 'center', weight = 500) => {
+      g.font = `${weight} ${size * px}px "Helvetica Neue", Arial, "Segoe UI Symbol", sans-serif`;
+      g.textAlign = align;
+      g.fillText(t, x * px, y * px);
+    };
+    g.textBaseline = 'middle';
+    const key = (x, z, w, d) => parts.push(slab(w, d, 0.018, 0.024, 0.005, 4).translate(x + w / 2 - KW / 2, 0, z + d / 2 - KD / 2));
+    KEY_ROWS.forEach((row, r) => {
+      let x = GAP / 2;
+      const z = r * ROW + GAP / 2;
+      const d = ROW - GAP;
+      row.forEach(([units, label, above], c) => {
+        const w = units * PITCH - GAP;
+        const mid = x + w / 2;
+        key(x, z, w, d);
+        if (label === 'id') {
+          g.strokeStyle = 'rgb(255 255 255 / 0.22)';
+          g.lineWidth = 0.006 * px;
+          g.beginPath();
+          g.arc(mid * px, (z + d / 2) * px, 0.062 * px, 0, 7);
+          g.stroke();
+        } else if (/^F\d/.test(label)) {
+          text(above + '\uFE0E', mid, z + d * 0.38, 0.05);
+          text(label, mid, z + d * 0.78, 0.026);
+        } else if (label.length > 1) {
+          const left = c < row.length / 2;
+          text(label, left ? x + 0.022 : x + w - 0.022, z + d * 0.8, 0.036, left ? 'left' : 'right');
+          if (above) text(above, left ? x + w - 0.045 : x + 0.045, z + d * 0.32, 0.05);
+        } else if (above) {
+          text(above, mid, z + d * 0.3, 0.06);
+          text(label, mid, z + d * 0.7, 0.06);
+        } else text(label, mid, z + d * 0.52, 0.082);
+        x += units * PITCH;
+      });
+      if (r === 5) {
+        const half = (ROW - GAP - 0.012) / 2;
+        const low = z + half + 0.012;
+        [['◂', x, low], ['▴', x + PITCH, z], ['▾', x + PITCH, low], ['▸', x + 2 * PITCH, low]].forEach(([t, ax, az]) => {
+          key(ax, az, PITCH - GAP, half);
+          text(t, ax + (PITCH - GAP) / 2, az + half / 2, 0.045);
+        });
+      }
+    });
+  });
+  legends.anisotropy = 8;
+  const g = new THREE.Group();
+  const keys = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshPhysicalMaterial({ color: '#07080b', roughness: 0.7, specularIntensity: 0.12 }));
+  parts.forEach(p => p.dispose());
+  const print = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: legends, color: '#aeb4bf', transparent: true, depthWrite: false }));
+  print.position.y = 0.0195;
+  print.userData.noShadow = true;
+  g.add(keys, print);
+  return { group: g, width: KW, depth: KD };
+}
+
+// MacBook Air in midnight; proportions measured from the real one (304 × 215 mm)
+function buildLaptop(env) {
+  const g = new THREE.Group();
+  // Anodised midnight: mostly diffuse, or the warm lights would turn it into copper
+  const midnight = (color, roughness) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0.2, specularIntensity: 0.5, envMap: env, envMapIntensity: 0.5 });
+  const alu = midnight('#222c3d', 0.5);
+  const flat = (shape, material, y, z, up = 1) => {
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 16).rotateX((-up * Math.PI) / 2), material);
+    m.position.set(0, y, z);
+    m.userData.noShadow = true;
+    return m;
+  };
+  const top = 0.108;
+  const base = new THREE.Mesh(toCreasedNormals(slab(W, D, 0.09, 0.13, 0.022), 0.6), alu);
+  base.position.y = top - 0.09;
+  const foot = new THREE.Mesh(slab(W - 0.07, D - 0.07, 0.02, 0.1, 0.004), std('#08090b', 0.9));
+  g.add(base, foot);
+
+  const kb = buildKeyboard();
+  const kz = -0.446;
+  g.add(flat(roundRect(kb.width + 0.03, kb.depth + 0.03, 0.035), midnight('#0e1522', 0.7), top + 0.001, kz));
+  kb.group.position.set(0, top, kz);
+  g.add(kb.group);
+
+  const pz = 0.735;
+  g.add(flat(roundRect(1.506, 0.934, 0.052), std('#12151b', 0.7), top + 0.0012, pz));
+  g.add(flat(roundRect(1.494, 0.922, 0.047), midnight('#253043', 0.42), top + 0.0026, pz));
+  const scoop = new THREE.Mesh(slab(0.63, 0.05, 0.03, 0.024, 0.006), std('#14181f', 0.5, 0.6)); // thumb cut-out
+  scoop.position.set(0, top - 0.0285, D / 2 - 0.022);
+  g.add(scoop);
 
   const lid = new THREE.Group(); // origin on the hinge; lies along +z when closed
-  lid.position.set(0, 0.165, -D / 2 + 0.02);
-  const shell = new THREE.Mesh(new RoundedBoxGeometry(W, 0.055, D - 0.02, 5, 0.026), alu);
-  shell.position.set(0, 0.03, D / 2);
-  const bezel = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.06, D - 0.09).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#08080a', toneMapped: false }));
-  bezel.position.set(0, 0.0015, D / 2);
-  const display = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, toneMapped: false }));
-  display.position.set(0, -0.001, SZ);
-  lid.add(shell, bezel, display);
+  lid.position.set(0, top + 0.006, -D / 2 + 0.02);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 2.78, 20).rotateZ(Math.PI / 2), std('#0c0e12', 0.6, 0.4));
+  hinge.position.set(0, 0.012, 0.012);
+  const shell = new THREE.Mesh(toCreasedNormals(slab(W, D - 0.02, 0.046, 0.13, 0.014), 0.6), alu);
+  shell.position.set(0, 0.002, D / 2);
+  const glass = new THREE.MeshBasicMaterial({ color: '#060608', toneMapped: false });
+  // seen from below, a shape's top edge (+y) points to the free end of the lid
+  const bezel = flat(roundRect(W - 0.036, D - 0.056, 0.115), glass, 0.0012, D / 2, -1);
+  const display = flat(roundRect(SW, SH, CORNER, 0.01), new THREE.MeshBasicMaterial({ color: 0, toneMapped: false }), -0.001, SZ, -1);
+  const notch = flat(roundRect(NOTCH[0], NOTCH[1], 0, 0.022), glass, -0.0025, SZ + SH / 2 - NOTCH[1] / 2, -1);
+  const mark = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.44, 0.44).rotateX(-Math.PI / 2).rotateY(Math.PI),
+    std('#050608', 0.18, 0.9, {
+      transparent: true,
+      envMap: env,
+      envMapIntensity: 0.5,
+      map: canvasTexture(256, 256, c => {
+        c.scale(256 / 24, 256 / 24);
+        c.fillStyle = '#fff';
+        c.fill(new Path2D('M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701'));
+      })
+    })
+  );
+  mark.position.set(0, 0.0495, D / 2);
+  mark.userData.noShadow = true;
+  lid.add(hinge, shell, bezel, display, notch, mark);
   g.add(lid);
   return { group: g, lid, display };
 }
@@ -300,7 +424,7 @@ export async function createDesk(canvas) {
   desk.receiveShadow = true;
   scene.add(desk);
 
-  const laptop = buildLaptop();
+  const laptop = buildLaptop(env);
   const mug = buildMug();
   const pens = buildPens();
   const lamp = setupLamp(assets.lamp, assets.bulb);
@@ -345,9 +469,13 @@ export async function createDesk(canvas) {
   const beam = new THREE.DirectionalLight('#7f9cff', 0.7);
   beam.position.set(8, 7, -3);
   scene.add(beam);
-  const strip = new THREE.DirectionalLight('#ff8a3c', 0); // the LED strip catching edges from behind
-  strip.position.set(0, 1.6, -6);
-  scene.add(strip);
+  // the LED strip catching the leaves from behind (short reach: the lid keeps it off the laptop)
+  const strips = [plantRight, plantLeft].map(p => {
+    const l = new THREE.PointLight('#ff8a3c', 0, 3, 1.6);
+    l.position.set(0, 1.3, -1.1);
+    p.add(l);
+    return l;
+  });
   const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
   screenLight.position.set(0, 1.25, -0.4);
   scene.add(screenLight);
@@ -394,12 +522,15 @@ export async function createDesk(canvas) {
     spot.target.position.set(tall ? 0.2 : 0.1, 0, tall ? 0.9 : 0.6);
     wall.uniforms.lamp.value.copy(spot.position);
     shadowLid = -1;
+    // the display's notch and corners in page pixels, for the live page lying on top of it
+    const unit = w / rw;
+    return { notch: [NOTCH[0] * unit, Math.max(0, NOTCH[1] - (SH - rh) / 2) * unit], corner: rw > SW - 0.01 ? CORNER * unit : 0 };
   };
 
   const render = ({ lid, dolly, on, power, beam: beamLeft, px, py, time }) => {
     beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
     spot.intensity = 200 * power;
-    strip.intensity = 1.5 * power;
+    strips.forEach(l => (l.intensity = 2.6 * power));
     wall.uniforms.power.value = power;
     lamp.inner.intensity = 5 * power;
     lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * power);
