@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Hero from './components/Hero';
 import Onboarding from './components/Onboarding';
 import Experience from './components/Experience';
@@ -8,20 +8,19 @@ import { startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
 
-const PULL = 90; // px the lanyard must be pulled to open the portfolio
-
 export default function App() {
   const [phase, setPhase] = useState('onboarding'); // onboarding → leaving → done
-  const [hand, setHand] = useState(null); // lanyard feedback: 'hover' | 'grab' | null
+  const [ready, setReady] = useState(false); // the hero's card is prepared, so nothing interrupts the writing
 
-  const onLanyard = useCallback((type, value) => {
-    if (type === 'hover') setHand(h => (h === 'grab' ? h : value ? 'hover' : null));
-    else if (type === 'grab') setHand('grab');
-    else if (type === 'release') setHand(null);
-    else if (type === 'pull' && value > PULL) setPhase(p => (p === 'onboarding' ? 'leaving' : p));
-  }, []);
-  const enter = useCallback(() => setPhase(p => (p === 'onboarding' ? 'leaving' : p)), []);
+  const prepared = useCallback(() => setReady(true), []);
+  const leave = useCallback(() => setPhase(p => (p === 'onboarding' ? 'leaving' : p)), []);
   const done = useCallback(() => setPhase('done'), []);
+
+  // Slow connection: don't keep the visitor waiting for the card
+  useEffect(() => {
+    const t = setTimeout(prepared, 1600);
+    return () => clearTimeout(t);
+  }, [prepared]);
 
   return (
     <main id="main">
@@ -29,17 +28,10 @@ export default function App() {
       <div className="page-bg" aria-hidden="true">
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
-      <Hero entered={phase === 'done'} onLanyard={onLanyard} />
+      <Hero entered={phase !== 'onboarding'} onReady={prepared} />
       {phase === 'done' && <Experience />}
       {phase === 'done' && <Desk />}
-      {phase !== 'done' && (
-        <Onboarding
-          hand={hand}
-          leaving={phase === 'leaving'}
-          onEnter={enter}
-          onDone={done}
-        />
-      )}
+      {phase !== 'done' && <Onboarding ready={ready} leaving={phase === 'leaving'} onWritten={leave} onDone={done} />}
     </main>
   );
 }

@@ -17,8 +17,9 @@ const useMedia = query => {
   return match;
 };
 
-// `entered`: false while the onboarding screen is up; the headline and icons enter once it is true.
-export default function Hero({ entered = true, onLanyard }) {
+// `entered`: false while the onboarding screen is up; the card, headline and icons enter once it is true.
+// `onReady`: the card is prepared and waiting to drop in.
+export default function Hero({ entered = true, onReady }) {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
   const wide = useMedia('(min-width: 901px)');
@@ -58,7 +59,7 @@ export default function Hero({ entered = true, onLanyard }) {
   return (
     <section className="hero" id="top" ref={root}>
       {/* Top: lanyard (canvas spans the hero so the card never clips) + hanging tools */}
-      <div className="hero__lanyard">
+      <div className="hero__lanyard" style={entered ? undefined : { visibility: 'hidden' }}>
         {faces && (
           <Lanyard
             frontImage={faces.front}
@@ -73,7 +74,8 @@ export default function Hero({ entered = true, onLanyard }) {
             elasticity={0.32}
             breeze={0.35}
             anchor="center"
-            onInteract={onLanyard}
+            hold={!entered}
+            onReady={onReady}
           />
         )}
       </div>

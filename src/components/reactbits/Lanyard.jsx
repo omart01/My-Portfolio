@@ -1,6 +1,6 @@
 // Lanyard by React Bits (https://reactbits.dev), from DavidHDev/react-bits; see src/components/reactbits/LICENSE.md.
 // Local additions: optional `clipImage` / `clipImageScale` props print a logo on both faces of the strap clip;
-// optional `onInteract` reports hover, grab, pull distance (px) and release.
+// `hold` keeps the prepared card waiting and `onReady` reports that it is prepared.
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -727,7 +727,8 @@ const Lanyard = ({
   breeze = 0.5,
   interactive = true,
   intro = true,
-  onInteract, // local addition: (type: 'hover' | 'grab' | 'pull' | 'release', value) => void
+  hold = false, // local addition: stay prepared but still, until it turns false
+  onReady, // local addition: called once everything is prepared
   className = '',
   style
 }) => {
@@ -758,7 +759,8 @@ const Lanyard = ({
     breeze,
     interactive,
     intro,
-    onInteract
+    hold,
+    onReady
   };
 
   useEffect(() => {
@@ -923,7 +925,6 @@ const Lanyard = ({
     let ready = false; // images loaded and shaders built
     let hovering = false;
     let press = null;
-    let grabStart = null;
     let imageToken = 0;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -1214,7 +1215,7 @@ const Lanyard = ({
     };
 
     const start = () => {
-      if (raf || !visible || !alive || !ready) return;
+      if (raf || !visible || !alive || !ready || settingsRef.current.hold) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -1267,8 +1268,6 @@ const Lanyard = ({
         target: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      grabStart = { x: event.clientX, y: event.clientY };
-      settingsRef.current.onInteract?.('grab');
       canvas.setPointerCapture?.(event.pointerId);
       setCursor('grabbing');
       event.preventDefault();
@@ -1281,13 +1280,11 @@ const Lanyard = ({
       if (sim.grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
         raycaster.ray.at(sim.grab.reach, sim.grab.target);
-        if (grabStart) settingsRef.current.onInteract?.('pull', Math.hypot(event.clientX - grabStart.x, event.clientY - grabStart.y));
         start();
         return;
       }
       if (event.pointerType === 'touch') return;
       const over = !!pickCard();
-      if (over !== hovering) settingsRef.current.onInteract?.('hover', over);
       hovering = over;
       setCursor(hovering ? 'grab' : '');
     };
@@ -1295,8 +1292,6 @@ const Lanyard = ({
     const onPointerUp = event => {
       if (!sim.grab) return;
       sim.grab = null;
-      grabStart = null;
-      settingsRef.current.onInteract?.('release');
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
       press = null;
       canvas.releasePointerCapture?.(event.pointerId);
@@ -1350,6 +1345,8 @@ const Lanyard = ({
       .then(() => {
         if (!alive) return;
         ready = true;
+        render(); // the slow first draw happens while the card is still hidden
+        settingsRef.current.onReady?.();
         start();
       });
 
