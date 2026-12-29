@@ -25,6 +25,9 @@ h1 { font-family: var(--font); }
 ::selection { background: var(--emerald); color: #04140e; }
 .sr-only { position: absolute; width: 0; height: 0; overflow: hidden; }
 
+html.is-locked, html.is-locked body { overflow: hidden; overscroll-behavior: none; }
+html.is-locked body { touch-action: none; }
+
 /* Start states for intro animations (only when motion is allowed) */
 .motion [data-hero='intro'],
 .motion [data-hero='fade'] { opacity: 0; visibility: hidden; transform: translateY(24px); }

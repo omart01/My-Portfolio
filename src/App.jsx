@@ -4,7 +4,7 @@ import Onboarding from './components/Onboarding';
 import Experience from './components/Experience';
 import Desk from './components/Desk';
 import SideRays from './components/reactbits/SideRays';
-import { startSmoothScroll } from './lib/motion';
+import { lockScroll, startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
 
@@ -15,6 +15,14 @@ export default function App() {
   const prepared = useCallback(() => setReady(true), []);
   const leave = useCallback(() => setPhase(p => (p === 'onboarding' ? 'leaving' : p)), []);
   const done = useCallback(() => setPhase('done'), []);
+
+  // No scrolling until the hero has landed; the short delay lets a trackpad's leftover glide run out.
+  useEffect(() => {
+    const unlock = lockScroll();
+    if (phase !== 'done') return undefined;
+    const t = setTimeout(unlock, 500);
+    return () => clearTimeout(t);
+  }, [phase]);
 
   // Slow connection: don't keep the visitor waiting for the card
   useEffect(() => {
