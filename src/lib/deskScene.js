@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBemo } from './bemo';
 import { buildLamp, buildMugBody } from './deskProps';
+import { buildNotebook, loadHandwriting } from './deskNotebook';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
@@ -383,7 +384,8 @@ async function loadAssets(maxAnisotropy) {
     });
   const [map, roughnessMap, plant, leafColor, leafNormal, leafRough] = await Promise.all([
     wood('color', true), wood('rough'),
-    import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough')
+    import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough'),
+    loadHandwriting()
   ]);
   const leaf = new THREE.MeshStandardMaterial({ map: leafColor, normalMap: leafNormal, roughnessMap: leafRough, color: new THREE.Color(1.35, 1.6, 1.3), side: THREE.DoubleSide });
   leaf.normalScale.y = -1;
@@ -451,13 +453,15 @@ export async function createDesk(canvas) {
   const pens = buildPens();
   const lamp = buildLamp({ std, slab, canvasTexture, env });
   const knob = buildSwitch(env);
+  await breathe();
+  const notebook = buildNotebook({ std, slab, canvasTexture, anisotropy: Math.min(16, renderer.capabilities.getMaxAnisotropy()) });
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
   const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable];
+  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable, notebook];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -480,6 +484,7 @@ export async function createDesk(canvas) {
   blob(pens, 1.3, 1.3);
   blob(lamp.group, 1.9, 1.4);
   blob(bemo.group, 1.7, 1.1);
+  blob(notebook, 2.75, 1.95);
   blob(plantRight, 1.9, 1.9);
   blob(plantLeft, 1.9, 1.9);
 
@@ -558,17 +563,20 @@ export async function createDesk(canvas) {
     const tall = a < 0.95; // phones, portrait tablets: closer grouping so everything stays in frame
     startDist = Math.max(11.6, (tall ? 4.9 : 8.6) / (2 * TAN * a));
     startTarget.set(0, tall ? 1.5 : 1.3, -0.4);
-    startDir.set(0, tall ? 0.36 : 0.26, 1).normalize();
+    startDir.set(0, 0.36, 1).normalize();
     mug.group.position.set(tall ? 1.3 : 3.28, 0, tall ? 2.1 : 0.7);
     mug.group.rotation.y = tall ? -1 : -0.6;
     bemo.group.position.set(tall ? 0.3 : 2.2, 0, tall ? 2.25 : 0.95);
     bemo.group.scale.setScalar(tall ? 0.72 : 0.74);
     bemoYaw = tall ? -0.06 : -0.22;
-    const s = tall ? [-0.95, 2.4] : [-2.12, -0.42];
+    notebook.position.set(tall ? -1.02 : -2.88, 0, tall ? 2.35 : 1.1);
+    notebook.rotation.y = tall ? 0.08 : 0.12;
+    notebook.scale.setScalar(tall ? 0.74 : 0.9);
+    const s = tall ? [-1.8, 0.75] : [-2.12, -0.42];
     knob.group.position.set(s[0], 0, s[1]);
-    knob.group.rotation.y = tall ? 0.12 : 0.5;
+    knob.group.rotation.y = tall ? 1.35 : 0.5;
     knob.group.scale.setScalar(tall ? 0.95 : 1);
-    knob.route(tall ? [s, [-1.4, 2.25], [-1.85, 1.85], [-2.4, 1.2], [-2.6, 0.5], [-1.6, -2.3]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.2], [-2.6, -1.7]]);
+    knob.route(tall ? [s, [-1.86, 0.3], [-2.0, -0.6], [-1.6, -2.1]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.2], [-2.6, -1.7]]);
     pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
     lamp.group.position.set(tall ? -1.6 : -2.85, 0, tall ? -2.3 : -1.95);
     plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);

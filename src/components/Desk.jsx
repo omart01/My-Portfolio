@@ -66,6 +66,7 @@ export default function Desk() {
       shaped = -1;
     };
     const measure = () => {
+      if (!canvas.current) return; // switched to the flat version
       const view = canvas.current.parentElement;
       vw = view.clientWidth;
       vh = view.clientHeight;
