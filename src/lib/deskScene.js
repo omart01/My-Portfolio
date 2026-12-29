@@ -30,6 +30,27 @@ function canvasTexture(w, h, draw) {
   return t;
 }
 
+// Lets the page draw a frame between two heavy steps
+const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+
+// A small light that only reaches one object. It lives in that object's own shader, so no other pixel pays for it.
+function nearLight(material, color, range) {
+  const uniforms = { nearAt: { value: new THREE.Vector3() }, nearColor: { value: new THREE.Color(color) }, nearGain: { value: 0 } };
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 nearAt; varying vec3 vNear;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvNear = (viewMatrix * vec4(modelMatrix[3].xyz + nearAt, 1.0)).xyz - mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 nearColor; uniform float nearGain; varying vec3 vNear;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float nearD = length(vNear);
+        float nearFade = clamp(1.0 - pow(nearD / ${range.toFixed(2)}, 4.0), 0.0, 1.0);
+        totalEmissiveRadiance += diffuseColor.rgb * nearColor * nearGain * RECIPROCAL_PI * nearFade * nearFade * max(dot(normal, vNear / nearD), 0.0) / max(nearD * nearD, 0.01);`);
+  };
+  return uniforms;
+}
+
 const glowTexture = stops =>
   canvasTexture(256, 256, (g, w) => {
     const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
@@ -317,8 +338,8 @@ function buildWall(wood) {
   for (let i = 0; i < COUNT; i++) slats.setMatrixAt(i, m.makeTranslation((i - (COUNT - 1) / 2) * STEP, H / 2 - 0.4, WALL_Z));
   const backing = new THREE.Mesh(new THREE.PlaneGeometry(COUNT * STEP, H), material);
   backing.position.set(0, H / 2 - 0.4, WALL_Z - 0.08);
-  backing.renderOrder = -2;
-  slats.renderOrder = -1;
+  slats.renderOrder = -2; // slats first, so the board behind them is only drawn where it shows
+  backing.renderOrder = -1;
   return { group: new THREE.Group().add(backing, slats), uniforms };
 }
 
@@ -367,8 +388,8 @@ async function loadAssets(maxAnisotropy) {
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     });
-  const [map, normalMap, roughnessMap, shape, lampColor, lampNormal, lampArm, plant, leafColor, leafNormal, leafRough] = await Promise.all([
-    wood('color', true), wood('normal'), wood('rough'),
+  const [map, roughnessMap, shape, lampColor, lampNormal, lampArm, plant, leafColor, leafNormal, leafRough] = await Promise.all([
+    wood('color', true), wood('rough'),
     import('./lampGeometry'), skin('lamp-color', true), skin('lamp-normal'), skin('lamp-arm'),
     import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough')
   ]);
@@ -380,10 +401,11 @@ async function loadAssets(maxAnisotropy) {
   const bulb = new THREE.Mesh(unpack(shape.default.bulb), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3.6, 2.1) }));
   const leaf = new THREE.MeshStandardMaterial({ map: leafColor, normalMap: leafNormal, roughnessMap: leafRough, color: new THREE.Color(1.35, 1.6, 1.3), side: THREE.DoubleSide });
   leaf.normalScale.y = -1;
-  return { wood: { map, normalMap, roughnessMap }, leaves: unpack(plant.default), leaf, lamp: new THREE.Group().add(body, bulb), bulb };
+  return { wood: { map, roughnessMap }, leaves: unpack(plant.default), leaf, lamp: new THREE.Group().add(body, bulb), bulb };
 }
 
 function setupLamp(model, bulb) {
+  const body = model.children[0];
   const g = new THREE.Group();
   model.scale.setScalar(5);
   model.rotation.y = THREE.MathUtils.degToRad(-150); // turned towards the viewer, so the lit inside shows
@@ -391,10 +413,8 @@ function setupLamp(model, bulb) {
   model.traverse(m => (m.userData.noShadow = true)); // the light starts inside it
   g.updateMatrixWorld(true);
   const at = new THREE.Box3().setFromObject(bulb).getCenter(new THREE.Vector3());
-  const inner = new THREE.PointLight('#ffbf80', 0, 1.6, 2); // lights the inside of the shade
-  inner.position.copy(at);
-  inner.position.y -= 0.12;
-  g.add(inner);
+  const inner = nearLight(body.material, '#ffbf80', 1.6); // lights the inside of the shade
+  inner.nearAt.value.copy(at).y -= 0.12;
   return { group: g, bulb, inner, at };
 }
 
@@ -404,12 +424,15 @@ export async function createDesk(canvas) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  renderer.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics card
+  const small = window.matchMedia('(pointer: coarse)').matches;
 
   const assets = await loadAssets(renderer.capabilities.getMaxAnisotropy()).catch(e => {
     renderer.dispose();
     throw e;
   });
 
+  await breathe();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 60);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -417,6 +440,7 @@ export async function createDesk(canvas) {
   pmrem.dispose();
   scene.environment = env;
   scene.environmentIntensity = 0.16;
+  await breathe();
 
   // Desk top: its back edge meets the page's wall, its front runs under the camera
   const desk = new THREE.Mesh(new THREE.BoxGeometry(44, 0.3, 18), std('#80604a', 0.8, 0, assets.wood));
@@ -425,12 +449,14 @@ export async function createDesk(canvas) {
   scene.add(desk);
 
   const laptop = buildLaptop(env);
+  await breathe();
   const mug = buildMug();
   const pens = buildPens();
   const lamp = setupLamp(assets.lamp, assets.bulb);
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
   const wall = buildWall(assets.wood.map);
+  await breathe();
   scene.add(wall.group);
   const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft];
   things.forEach(o => {
@@ -460,7 +486,7 @@ export async function createDesk(canvas) {
   // Lamp light on the desk, and the page's cool beam from the top right
   const spot = new THREE.SpotLight('#ffc78a', 200, 0, 0.98, 0.75, 2);
   spot.castShadow = true;
-  spot.shadow.mapSize.set(2048, 2048);
+  spot.shadow.mapSize.setScalar(small ? 1024 : 2048);
   spot.shadow.camera.near = 0.8; // starts outside the shade
   spot.shadow.bias = -0.0004;
   spot.shadow.normalBias = 0.02;
@@ -469,13 +495,9 @@ export async function createDesk(canvas) {
   const beam = new THREE.DirectionalLight('#7f9cff', 0.7);
   beam.position.set(8, 7, -3);
   scene.add(beam);
-  // the LED strip catching the leaves from behind (short reach: the lid keeps it off the laptop)
-  const strips = [plantRight, plantLeft].map(p => {
-    const l = new THREE.PointLight('#ff8a3c', 0, 3, 1.6);
-    l.position.set(0, 1.3, -1.1);
-    p.add(l);
-    return l;
-  });
+  // the LED strip catching the leaves from behind
+  const strip = nearLight(assets.leaf, '#ff8a3c', 3);
+  strip.nearAt.value.set(0, 0.42, -1.1);
   const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
   screenLight.position.set(0, 1.25, -0.4);
   scene.add(screenLight);
@@ -496,12 +518,20 @@ export async function createDesk(canvas) {
   const pt = new THREE.Vector3();
   const paper = new THREE.Color(PAPER);
 
+  // Drawing resolution, relative to the best this screen gets
+  let quality = 1;
+  const setQuality = q => {
+    quality = q;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75) * q);
+    renderer.setSize(w, h, false);
+    wall.uniforms.viewH.value = renderer.domElement.height;
+  };
+
   const resize = (nw, nh) => {
     w = nw;
     h = nh;
     const a = w / h;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    renderer.setSize(w, h, false);
+    setQuality(quality);
     camera.aspect = a;
     camera.updateProjectionMatrix();
     rh = a > SW / SH ? SW / a : SH;
@@ -517,7 +547,6 @@ export async function createDesk(canvas) {
     plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);
     plantLeft.position.set(tall ? -2.75 : -5.0, 0, tall ? -2.75 : -2.5);
     plantLeft.scale.setScalar(tall ? 0.75 : 1); // keeps its leaves clear of the screen
-    wall.uniforms.viewH.value = renderer.domElement.height;
     spot.position.copy(lamp.at).add(lamp.group.position);
     spot.target.position.set(tall ? 0.2 : 0.1, 0, tall ? 0.9 : 0.6);
     wall.uniforms.lamp.value.copy(spot.position);
@@ -530,9 +559,9 @@ export async function createDesk(canvas) {
   const render = ({ lid, dolly, on, power, beam: beamLeft, px, py, time }) => {
     beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
     spot.intensity = 200 * power;
-    strips.forEach(l => (l.intensity = 2.6 * power));
+    strip.nearGain.value = 2.6 * power;
     wall.uniforms.power.value = power;
-    lamp.inner.intensity = 5 * power;
+    lamp.inner.nearGain.value = 5 * power;
     lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * power);
     laptop.lid.rotation.x = -LID_OPEN * lid;
     if (Math.abs(lid - shadowLid) > 0.002) {
@@ -585,5 +614,18 @@ export async function createDesk(canvas) {
     renderer.dispose();
   };
 
-  return { resize, render, dispose };
+  // Get everything onto the graphics card in small steps, long before the desk is on screen
+  for (const o of [...scene.children]) {
+    await renderer.compileAsync(o, camera, scene);
+    await breathe();
+  }
+  const textures = new Set();
+  scene.traverse(o => o.material && ['map', 'normalMap', 'roughnessMap', 'metalnessMap'].forEach(k => o.material[k] && textures.add(o.material[k])));
+  for (const t of textures) {
+    await t.image.decode?.().catch(() => {});
+    renderer.initTexture(t);
+    await breathe();
+  }
+
+  return { resize, render, dispose, setQuality };
 }

@@ -297,7 +297,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .desk__view { position: sticky; top: 0; height: 100vh; height: 100svh; }
 /* lamp light on the wall; reaches up past the desk so there is no edge between the two sections */
 .desk__glow { position: absolute; left: -70vh; top: -70vh; width: 140vh; height: 140vh; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(255 176 104 / 0.3), rgb(255 160 90 / 0.13) 35%, rgb(255 150 80 / 0.04) 68%, transparent); }
-.desk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease; } /* fades in if someone gets here before the scene is ready */
+.desk__canvas.is-ready { opacity: 1; }
 .desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; background: var(--paper); transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
 .desk.is-inside .desk__view { background: var(--paper); }
 .desk.is-inside .desk__canvas, .desk.is-inside .desk__glow { visibility: hidden; }

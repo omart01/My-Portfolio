@@ -10,6 +10,7 @@ import { getLenis, gsap, prefersReducedMotion } from '../lib/motion';
  * camera arrives it is simply the page. Reduced motion or no WebGL: the section shows on its own.
  */
 
+const STEPS = [1, 0.8, 0.62, 0.5]; // 3D resolution, from full to slowest devices
 const TRAVEL = 2.7; // screens of scrolling from arriving at the desk to being inside the display
 const clamp01 = gsap.utils.clamp(0, 1);
 const span = (v, a, b) => clamp01((v - a) / (b - a));
@@ -71,6 +72,31 @@ export default function Desk() {
       return left;
     };
 
+    // Slow device: lower the 3D resolution a step. If a step brings nothing, undo it and stop trying.
+    let level = 0;
+    let last = 0;
+    let sum = 0;
+    let count = 0;
+    let before = 0; // average frame time before the latest step down
+    const pace = (time, moving) => {
+      const dt = time - last;
+      last = time;
+      if (!moving || dt > 0.25 || level < 0) return;
+      sum += dt;
+      if (++count < 30) return;
+      const average = sum / count;
+      sum = count = 0;
+      if (before && average > before * 0.92) {
+        desk.setQuality(STEPS[level - 1]);
+        level = -1;
+      } else if (average > 1 / 48 && level < STEPS.length - 1) {
+        before = average;
+        desk.setQuality(STEPS[++level]);
+      } else before = 0;
+    };
+
+    let lastWalked = -1;
+    let rest = false;
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
       const beam = dimBeam(walked);
@@ -91,6 +117,10 @@ export default function Desk() {
       }
       if (now) return; // fully inside: it is just a page, nothing to draw
       if (!desk) return; // still loading: the wall stays empty for a moment
+      const moving = walked !== lastWalked || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002;
+      lastWalked = walked;
+      pace(time, moving);
+      if (!moving && (rest = !rest)) return; // only the steam moves: half the frames are enough
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
       const { quad, lampAt } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
@@ -135,6 +165,7 @@ export default function Desk() {
       desk = made;
       fit();
       desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
+      canvas.current.classList.add('is-ready');
     };
     const idle = window.requestIdleCallback ? requestIdleCallback(build, { timeout: 2500 }) : setTimeout(build, 1200);
 

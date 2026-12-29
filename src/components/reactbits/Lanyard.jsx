@@ -775,6 +775,7 @@ const Lanyard = ({
     } catch {
       return undefined;
     }
+    renderer.debug.checkShaderErrors = false; // asking for errors makes the page wait for the graphics card
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
@@ -919,6 +920,7 @@ const Lanyard = ({
     let visible = true;
     let alive = true;
     let placed = false;
+    let ready = false; // images loaded and shaders built
     let hovering = false;
     let press = null;
     let grabStart = null;
@@ -1212,7 +1214,7 @@ const Lanyard = ({
     };
 
     const start = () => {
-      if (raf || !visible || !alive) return;
+      if (raf || !visible || !alive || !ready) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -1321,7 +1323,7 @@ const Lanyard = ({
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(view.width, view.height, false);
       apply();
-      render();
+      if (ready) render();
     };
 
     const resizeObserver = new ResizeObserver(resize);
@@ -1338,6 +1340,18 @@ const Lanyard = ({
 
     applyRef.current = apply;
     resize();
+
+    // Prepare everything in the background, then let the card drop in: its first frame never stalls the page.
+    const s = settingsRef.current;
+    Promise.all([s.frontImage, s.backImage, s.strapImage, s.clipImage].map(src => loadImage(imageCache, src)))
+      .then(() => new Promise(done => setTimeout(done)))
+      .then(() => alive && renderer.compileAsync(scene, camera))
+      .catch(() => {})
+      .then(() => {
+        if (!alive) return;
+        ready = true;
+        start();
+      });
 
     return () => {
       alive = false;
