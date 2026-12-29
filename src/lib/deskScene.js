@@ -1,4 +1,4 @@
-// The desk under the wall: laptop, coffee and pen holder modelled in code, plus a scanned lamp,
+// The desk under the wall: laptop, coffee and pen holder modelled in code, an LED lamp,
 // plants and walnut top, in front of a slatted wood wall lit from below by a hidden warm strip.
 // render() draws a frame and returns where the lamp glows on the wall and where the page-shaped rectangle on the
 // laptop's display lands in CSS pixels (TL, TR, BR, BL), so live HTML can be warped onto it.
@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBemo } from './bemo';
+import { buildLamp, buildMugBody } from './deskProps';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
@@ -225,20 +226,11 @@ function buildLaptop(env) {
   return { group: g, lid, display };
 }
 
-function buildMug() {
+function buildMug(env) {
   const g = new THREE.Group();
-  const clay = std('#e9e6df', 0.42);
-  const v = (x, y) => new THREE.Vector2(x, y);
-  const body = new THREE.Mesh(
-    new THREE.LatheGeometry([v(0, 0), v(0.33, 0), v(0.385, 0.03), v(0.41, 0.1), v(0.42, 0.5), v(0.42, 0.9), v(0.408, 0.925), v(0.388, 0.9), v(0.38, 0.5), v(0.36, 0.12), v(0, 0.1)], 72),
-    clay
-  );
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.05, 20, 48, Math.PI * 1.12), clay);
-  handle.position.set(0.41, 0.49, 0);
-  handle.rotation.z = -Math.PI * 0.56;
-  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.386, 48).rotateX(-Math.PI / 2), std('#2a1408', 0.12));
-  coffee.position.y = 0.8;
-  g.add(body, handle, coffee);
+  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.383, 48).rotateX(-Math.PI / 2), std('#2a1408', 0.12));
+  coffee.position.y = 0.83;
+  g.add(...buildMugBody({ std, env }), coffee);
   const steam = new THREE.Mesh(
     new THREE.PlaneGeometry(0.9, 1.9),
     new THREE.ShaderMaterial({
@@ -322,7 +314,7 @@ function buildWall(wood) {
         float gap = 1.25 * exp(-y * 1.35) + 0.3 * exp(-y * 0.5);
         float front = 0.3 * exp(-y * 1.2) + 0.13 * exp(-y * 0.4);
         vec3 c = mix(wood * led * mix(front, gap * 1.5, side) * 2.6, led * gap * 0.55, back) * power;
-        vec2 d = (p.xy - lamp.xy) * vec2(0.8, 1.0);
+        vec2 d = (p.xy - lamp.xy) * vec2(0.6, 1.0);
         c += mix(wood, vec3(0.02), back) * vec3(1.0, 0.7, 0.42) * 0.75 * exp(-dot(d, d) * 0.32) * bulb;
         c += mix(wood, vec3(0.0), back) * 0.035;
         float top = 1.0 - smoothstep(0.6, 0.98, gl_FragCoord.y / viewH);
@@ -359,7 +351,7 @@ function buildPlant(geometry, material, scale, turn) {
   return g;
 }
 
-// Scanned lamp, leaves and walnut: Poly Haven (CC0), see public/desk
+// Scanned leaves and walnut: Poly Haven (CC0), see public/desk
 function unpack(part) {
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
   const g = new THREE.BufferGeometry();
@@ -389,34 +381,13 @@ async function loadAssets(maxAnisotropy) {
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     });
-  const [map, roughnessMap, shape, lampColor, lampNormal, lampArm, plant, leafColor, leafNormal, leafRough] = await Promise.all([
+  const [map, roughnessMap, plant, leafColor, leafNormal, leafRough] = await Promise.all([
     wood('color', true), wood('rough'),
-    import('./lampGeometry'), skin('lamp-color', true), skin('lamp-normal'), skin('lamp-arm'),
     import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough')
   ]);
-  const body = new THREE.Mesh(
-    unpack(shape.default.body),
-    new THREE.MeshStandardMaterial({ map: lampColor, normalMap: lampNormal, roughnessMap: lampArm, metalnessMap: lampArm, aoMap: lampArm, metalness: 1, roughness: 1, side: THREE.DoubleSide })
-  );
-  body.material.normalScale.y = -1; // glTF tangent space without stored tangents
-  const bulb = new THREE.Mesh(unpack(shape.default.bulb), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3.6, 2.1) }));
   const leaf = new THREE.MeshStandardMaterial({ map: leafColor, normalMap: leafNormal, roughnessMap: leafRough, color: new THREE.Color(1.35, 1.6, 1.3), side: THREE.DoubleSide });
   leaf.normalScale.y = -1;
-  return { wood: { map, roughnessMap }, leaves: unpack(plant.default), leaf, lamp: new THREE.Group().add(body, bulb), bulb };
-}
-
-function setupLamp(model, bulb) {
-  const body = model.children[0];
-  const g = new THREE.Group();
-  model.scale.setScalar(5);
-  model.rotation.y = THREE.MathUtils.degToRad(-150); // turned towards the viewer, so the lit inside shows
-  g.add(model);
-  model.traverse(m => (m.userData.noShadow = true)); // the light starts inside it
-  g.updateMatrixWorld(true);
-  const at = new THREE.Box3().setFromObject(bulb).getCenter(new THREE.Vector3());
-  const inner = nearLight(body.material, '#ffbf80', 1.6); // lights the inside of the shade
-  inner.nearAt.value.copy(at).y -= 0.12;
-  return { group: g, bulb, inner, at };
+  return { wood: { map, roughnessMap }, leaves: unpack(plant.default), leaf };
 }
 
 // The lamp's switch: a rocker on the cable. Its dot glows brighter while the lamp is off, so it can be found in the dark.
@@ -476,9 +447,9 @@ export async function createDesk(canvas) {
 
   const laptop = buildLaptop(env);
   await breathe();
-  const mug = buildMug();
+  const mug = buildMug(env);
   const pens = buildPens();
-  const lamp = setupLamp(assets.lamp, assets.bulb);
+  const lamp = buildLamp({ std, slab, canvasTexture, env });
   const knob = buildSwitch(env);
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
@@ -490,7 +461,7 @@ export async function createDesk(canvas) {
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
-      m.castShadow = m !== mug.steam && m !== lamp.bulb && !m.userData.noShadow;
+      m.castShadow = m !== mug.steam && !m.userData.noShadow;
       m.receiveShadow = m.castShadow;
     });
     scene.add(o);
@@ -507,7 +478,7 @@ export async function createDesk(canvas) {
   blob(laptop.group, W * 1.3, D * 1.35);
   blob(mug.group, 1.25, 1.25);
   blob(pens, 1.3, 1.3);
-  blob(lamp.group, 0.9, 0.9);
+  blob(lamp.group, 1.9, 1.4);
   blob(bemo.group, 1.7, 1.1);
   blob(plantRight, 1.9, 1.9);
   blob(plantLeft, 1.9, 1.9);
@@ -516,7 +487,7 @@ export async function createDesk(canvas) {
   const spot = new THREE.SpotLight('#ffc78a', 200, 0, 0.98, 0.75, 2);
   spot.castShadow = true;
   spot.shadow.mapSize.setScalar(small ? 1024 : 2048);
-  spot.shadow.camera.near = 0.8; // starts outside the shade
+  spot.shadow.camera.near = 0.8; // starts below the light bar
   spot.shadow.bias = -0.0004;
   spot.shadow.normalBias = 0.02;
   spot.shadow.radius = 5;
@@ -555,7 +526,8 @@ export async function createDesk(canvas) {
     lampOn = on;
     bemo.show(on ? ['smile', 1.6] : ['wow', 0.9], ['calm', 0.1]);
   };
-  const bulbColor = lamp.bulb.material.color.clone();
+  const bulbColor = lamp.light.color.clone();
+  const frosted = new THREE.Color('#3d3a36'); // the strip when it is off
   const startTarget = new THREE.Vector3();
   const startDir = new THREE.Vector3();
   const endTarget = new THREE.Vector3();
@@ -587,8 +559,8 @@ export async function createDesk(canvas) {
     startDist = Math.max(11.6, (tall ? 4.9 : 8.6) / (2 * TAN * a));
     startTarget.set(0, tall ? 1.5 : 1.3, -0.4);
     startDir.set(0, tall ? 0.36 : 0.26, 1).normalize();
-    mug.group.position.set(tall ? 1.35 : 2.75, 0, tall ? 2.1 : 0.75);
-    mug.group.rotation.y = -0.5;
+    mug.group.position.set(tall ? 1.24 : 2.75, 0, tall ? 2.1 : 0.75);
+    mug.group.rotation.y = tall ? -1 : -0.5;
     bemo.group.position.set(tall ? -1.15 : -2.6, 0, tall ? 2.2 : 1);
     bemo.group.scale.setScalar(tall ? 0.72 : 0.74);
     bemoYaw = tall ? 0.12 : 0.34;
@@ -596,9 +568,9 @@ export async function createDesk(canvas) {
     knob.group.position.set(s[0], 0, s[1]);
     knob.group.rotation.y = tall ? 0.12 : 0.5;
     knob.group.scale.setScalar(tall ? 0.95 : 1);
-    knob.route(tall ? [s, [-0.35, 2.2], [-0.8, 1.72], [-1.5, 1.6], [-2.3, 1.2], [-2.6, 0.5], [-1.6, -2.3]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.3], [-2.95, -1.8]]);
+    knob.route(tall ? [s, [-0.35, 2.2], [-0.8, 1.72], [-1.5, 1.6], [-2.3, 1.2], [-2.6, 0.5], [-1.6, -2.3]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.2], [-2.6, -1.7]]);
     pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
-    lamp.group.position.set(tall ? -1.5 : -3.0, 0, tall ? -2.4 : -1.9);
+    lamp.group.position.set(tall ? -1.6 : -2.85, 0, tall ? -2.3 : -1.95);
     plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);
     plantLeft.position.set(tall ? -2.75 : -5.0, 0, tall ? -2.75 : -2.5);
     plantLeft.scale.setScalar(tall ? 0.75 : 1); // keeps its leaves clear of the screen
@@ -625,8 +597,7 @@ export async function createDesk(canvas) {
     spot.intensity = 200 * lit;
     strip.nearGain.value = 2.6 * power;
     wall.uniforms.power.value = power;
-    lamp.inner.nearGain.value = 5 * lit;
-    lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * lit);
+    lamp.light.color.lerpColors(frosted, bulbColor, lit);
     laptop.lid.rotation.x = -LID_OPEN * lid;
     if (Math.abs(lid - shadowLid) > 0.002) {
       renderer.shadowMap.needsUpdate = true;
