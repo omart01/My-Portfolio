@@ -7,6 +7,13 @@
       "source": "zanwei/design-dna",
       "sourceType": "github"
     },
+    "genjutsu": {
+      "computedHash": "a2948aa18d29e2d29a1b749aa1bd1a1ba6e412deec477a63e1994ccfbbf818d4",
+      "source": "genjutsu.athevon.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://genjutsu.athevon.dev",
+      "wellKnownDigest": "sha256:2d089597bbaf9a14da4b4e3897ebe1162598d2953dec50bfe1b89d59dc1f4de5"
+    },
     "gsap-core": {
       "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
       "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",
