@@ -33,6 +33,8 @@ export default function Desk() {
   const glow = useRef(null);
   const screen = useRef(null);
   const page = useRef(null);
+  const robot = useRef(null);
+  const scene = useRef(null);
   const [flat, setFlat] = useState(prefersReducedMotion);
 
   useEffect(() => {
@@ -97,6 +99,7 @@ export default function Desk() {
 
     let lastWalked = -1;
     let rest = false;
+    let busy = false; // the robot is moving
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
       const beam = dimBeam(walked);
@@ -118,12 +121,17 @@ export default function Desk() {
       if (now) return; // fully inside: it is just a page, nothing to draw
       if (!desk) return; // still loading: the wall stays empty for a moment
       const moving = walked !== lastWalked || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002;
+      if (walked !== lastWalked) desk.bot.wake();
       lastWalked = walked;
       pace(time, moving);
-      if (!moving && (rest = !rest)) return; // only the steam moves: half the frames are enough
+      if (!moving && !busy && (rest = !rest)) return; // only the steam moves: half the frames are enough
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const { quad, lampAt } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
+      const { quad, lampAt, botAt, busy: botBusy } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
+      busy = botBusy;
+      const b = robot.current;
+      b.style.transform = `translate3d(${botAt[0]}px,${botAt[1]}px,0) translate(-50%,-50%) scale(${botAt[2] / 100})`;
+      b.style.visibility = dolly < 0.45 ? 'visible' : 'hidden';
       glow.current.style.transform = `translate3d(${lampAt[0]}px,${lampAt[1]}px,0) scale(${lampAt[2]})`;
       glow.current.style.opacity = power * (1 - dolly);
       el.style.opacity = quad ? on : 0;
@@ -140,6 +148,7 @@ export default function Desk() {
       if (e.pointerType !== 'mouse') return;
       mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      desk?.bot.wake();
     };
 
     measure();
@@ -162,7 +171,7 @@ export default function Desk() {
         return;
       }
       if (gone) return made.dispose();
-      desk = made;
+      desk = scene.current = made;
       fit();
       desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
       canvas.current.classList.add('is-ready');
@@ -216,6 +225,17 @@ export default function Desk() {
       <div className="desk__view">
         <div className="desk__glow" ref={glow} aria-hidden="true" />
         <canvas className="desk__canvas" ref={canvas} aria-hidden="true" key="desk" />
+        <button
+          type="button"
+          className="desk__bot"
+          ref={robot}
+          aria-label="Tap the desk robot"
+          onClick={() => scene.current?.bot.poke()}
+          onPointerEnter={e => e.pointerType === 'mouse' && scene.current?.bot.setHover(true)}
+          onPointerLeave={() => scene.current?.bot.setHover(false)}
+          onFocus={e => e.target.matches(':focus-visible') && scene.current?.bot.setHover(true)}
+          onBlur={() => scene.current?.bot.setHover(false)}
+        />
         <div className="desk__screen" ref={screen} onFocus={onFocus}>
           <div ref={page}>
             <Work onScreen />

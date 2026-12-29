@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildBot } from './deskBot';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
@@ -455,10 +456,11 @@ export async function createDesk(canvas) {
   const lamp = setupLamp(assets.lamp, assets.bulb);
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
+  const bot = buildBot({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft];
+  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bot.group];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -480,6 +482,7 @@ export async function createDesk(canvas) {
   blob(mug.group, 1.25, 1.25);
   blob(pens, 1.3, 1.3);
   blob(lamp.group, 0.9, 0.9);
+  blob(bot.group, 1.3, 1.1);
   blob(plantRight, 1.9, 1.9);
   blob(plantLeft, 1.9, 1.9);
 
@@ -508,6 +511,10 @@ export async function createDesk(canvas) {
   let rw = SW; // the page-shaped rectangle on the display
   let rh = SH;
   let shadowLid = -1;
+  let botYaw = 0;
+  let sawLid = false; // the robot has noticed the laptop opening
+  let botAt = [0, 0, 0];
+  const look = [0, 0];
   const bulbColor = lamp.bulb.material.color.clone();
   const startTarget = new THREE.Vector3();
   const startDir = new THREE.Vector3();
@@ -542,6 +549,9 @@ export async function createDesk(canvas) {
     startDir.set(tall ? 0 : 0.1, tall ? 0.5 : 0.4, 1).normalize();
     mug.group.position.set(tall ? 1.35 : 2.75, 0, tall ? 2.1 : 0.75);
     mug.group.rotation.y = -0.5;
+    bot.group.position.set(tall ? -1.2 : -2.85, 0, tall ? 2.25 : 0.95);
+    bot.group.scale.setScalar(tall ? 0.85 : 1);
+    botYaw = tall ? 0.12 : 0.34;
     pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
     lamp.group.position.set(tall ? -1.5 : -3.0, 0, tall ? -2.4 : -1.9);
     plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);
@@ -568,6 +578,16 @@ export async function createDesk(canvas) {
       renderer.shadowMap.needsUpdate = true;
       shadowLid = lid;
     }
+    // The robot follows the pointer, but the laptop opening is more interesting
+    if (lid > 0.05 && lid < 0.95) {
+      if (!sawLid) bot.show(['wow', 0.8], ['smile', 1.6]);
+      sawLid = true;
+    } else if (lid === 0) sawLid = false;
+    const glance = lid > 0.05 && lid < 0.95 ? 1 : 0;
+    look[0] = glance ? 0.9 : THREE.MathUtils.clamp((px - (botAt[0] / w) * 2 + 1) * 0.9, -1, 1);
+    look[1] = glance ? -0.1 : THREE.MathUtils.clamp((py - (botAt[1] / h) * 2 + 1) * 0.9, -1, 1);
+    const life = bot.update(time, look, botYaw);
+    if (life.turning) renderer.shadowMap.needsUpdate = true;
     laptop.display.material.color.copy(paper).multiplyScalar(on);
     screenLight.intensity = on * 1.6;
     mug.steam.material.uniforms.t.value = time;
@@ -593,12 +613,18 @@ export async function createDesk(canvas) {
     pt.set(spot.position.x, spot.position.y - 0.2, -3.4).project(camera);
     const lampAt = [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h, startDist / camera.position.distanceTo(target)];
 
-    if (on <= 0) return { lampAt, quad: null };
+    // where the robot is, in CSS pixels: centre and size of one scene unit there
+    bot.head.getWorldPosition(pt);
+    const away = camera.position.distanceTo(pt);
+    pt.project(camera);
+    botAt = [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h, (h / (2 * TAN * away)) * bot.group.scale.x];
+
+    if (on <= 0) return { lampAt, botAt, busy: life.busy, quad: null };
     const quad = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
       pt.set((x * rw) / 2, -0.002, SZ + (y * rh) / 2).applyMatrix4(laptop.lid.matrixWorld).project(camera);
       return [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h];
     });
-    return { lampAt, quad };
+    return { lampAt, botAt, busy: life.busy, quad };
   };
 
   const dispose = () => {
@@ -627,5 +653,5 @@ export async function createDesk(canvas) {
     await breathe();
   }
 
-  return { resize, render, dispose, setQuality };
+  return { resize, render, dispose, setQuality, bot };
 }
