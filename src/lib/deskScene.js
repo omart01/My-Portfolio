@@ -292,7 +292,7 @@ function buildPens() {
 // shader, so it costs no real lights. The wall dissolves towards the top of the view into the page's own wall.
 const WALL_Z = -3.75;
 function buildWall(wood) {
-  const uniforms = { map: { value: wood }, power: { value: 0 }, viewH: { value: 1 }, lamp: { value: new THREE.Vector3() } };
+  const uniforms = { map: { value: wood }, power: { value: 0 }, bulb: { value: 0 }, viewH: { value: 1 }, lamp: { value: new THREE.Vector3() } };
   const material = new THREE.ShaderMaterial({
     transparent: true,
     uniforms,
@@ -308,7 +308,7 @@ function buildWall(wood) {
         p = q.xyz; n = normalize(mat3(m) * normal);
         gl_Position = projectionMatrix * viewMatrix * q;
       }`,
-    fragmentShader: `uniform sampler2D map; uniform float power, viewH; uniform vec3 lamp;
+    fragmentShader: `uniform sampler2D map; uniform float power, bulb, viewH; uniform vec3 lamp;
       varying vec3 p; varying vec3 n; varying float id;
       void main(){
         float y = max(p.y, 0.0) + 0.12;
@@ -323,7 +323,7 @@ function buildWall(wood) {
         float front = 0.3 * exp(-y * 1.2) + 0.13 * exp(-y * 0.4);
         vec3 c = mix(wood * led * mix(front, gap * 1.5, side) * 2.6, led * gap * 0.55, back) * power;
         vec2 d = (p.xy - lamp.xy) * vec2(0.8, 1.0);
-        c += mix(wood, vec3(0.02), back) * vec3(1.0, 0.7, 0.42) * 0.75 * exp(-dot(d, d) * 0.32) * power;
+        c += mix(wood, vec3(0.02), back) * vec3(1.0, 0.7, 0.42) * 0.75 * exp(-dot(d, d) * 0.32) * bulb;
         c += mix(wood, vec3(0.0), back) * 0.035;
         float top = 1.0 - smoothstep(0.6, 0.98, gl_FragCoord.y / viewH);
         gl_FragColor = vec4(c, top);
@@ -419,6 +419,31 @@ function setupLamp(model, bulb) {
   return { group: g, bulb, inner, at };
 }
 
+// The lamp's switch: a rocker on the cable. Its dot glows brighter while the lamp is off, so it can be found in the dark.
+function buildSwitch(env) {
+  const group = new THREE.Group();
+  const flat = (w, d, r, height, material) => {
+    const e = 0.015;
+    const geometry = new THREE.ExtrudeGeometry(roundRect(w, d, r), { depth: height - 2 * e, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 4, curveSegments: 12 });
+    return new THREE.Mesh(geometry.rotateX(-Math.PI / 2).translate(0, e, 0), material);
+  };
+  const body = flat(0.56, 0.27, 0.13, 0.09, std('#26272b', 0.5, 0.1, { envMap: env, envMapIntensity: 0.8 }));
+  const rocker = new THREE.Group();
+  rocker.position.y = 0.075;
+  const key = flat(0.34, 0.17, 0.05, 0.06, std('#46474d', 0.4, 0.1, { envMap: env, envMapIntensity: 0.9 }));
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.024, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffa04d', toneMapped: false }));
+  dot.position.set(0.1, 0.062, 0);
+  dot.userData.noShadow = true;
+  rocker.add(key, dot);
+  group.add(body, rocker);
+  const cable = new THREE.Mesh(new THREE.BufferGeometry(), std('#141416', 0.6));
+  const route = points => {
+    cable.geometry.dispose();
+    cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0.026, z))), 64, 0.024, 8);
+  };
+  return { group, rocker, dot, dotColor: dot.material.color.clone(), cable, route };
+}
+
 export async function createDesk(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -454,13 +479,14 @@ export async function createDesk(canvas) {
   const mug = buildMug();
   const pens = buildPens();
   const lamp = setupLamp(assets.lamp, assets.bulb);
+  const knob = buildSwitch(env);
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
   const bot = buildBot({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bot.group];
+  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bot.group, knob.group, knob.cable];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -515,6 +541,20 @@ export async function createDesk(canvas) {
   let sawLid = false; // the robot has noticed the laptop opening
   let botAt = [0, 0, 0];
   const look = [0, 0];
+  let lampOn = true;
+  let bulb = 1; // the lamp's own brightness, easing towards on or off
+  let lastTime = 0;
+
+  // Where a point of the scene is in CSS pixels, and how big one scene unit is there
+  const onScreen = (v, scale = 1) => {
+    const away = camera.position.distanceTo(v);
+    v.project(camera);
+    return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, (h / (2 * TAN * away)) * scale];
+  };
+  const setLamp = on => {
+    lampOn = on;
+    bot.show(on ? ['smile', 1.6] : ['wow', 0.9], ['calm', 0.1]);
+  };
   const bulbColor = lamp.bulb.material.color.clone();
   const startTarget = new THREE.Vector3();
   const startDir = new THREE.Vector3();
@@ -546,12 +586,17 @@ export async function createDesk(canvas) {
     const tall = a < 0.95; // phones, portrait tablets: closer grouping so everything stays in frame
     startDist = Math.max(11.6, (tall ? 4.9 : 8.6) / (2 * TAN * a));
     startTarget.set(0, tall ? 1.5 : 1.3, -0.4);
-    startDir.set(tall ? 0 : 0.1, tall ? 0.5 : 0.4, 1).normalize();
+    startDir.set(0, tall ? 0.36 : 0.26, 1).normalize();
     mug.group.position.set(tall ? 1.35 : 2.75, 0, tall ? 2.1 : 0.75);
     mug.group.rotation.y = -0.5;
     bot.group.position.set(tall ? -1.2 : -2.85, 0, tall ? 2.25 : 0.95);
     bot.group.scale.setScalar(tall ? 0.85 : 1);
     botYaw = tall ? 0.12 : 0.34;
+    const s = tall ? [0.12, 2.4] : [-2.12, -0.42];
+    knob.group.position.set(s[0], 0, s[1]);
+    knob.group.rotation.y = tall ? 0.12 : 0.5;
+    knob.group.scale.setScalar(tall ? 0.95 : 1);
+    knob.route(tall ? [s, [-0.35, 2.2], [-0.8, 1.72], [-1.5, 1.6], [-2.3, 1.2], [-2.6, 0.5], [-1.6, -2.3]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.3], [-2.95, -1.8]]);
     pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
     lamp.group.position.set(tall ? -1.5 : -3.0, 0, tall ? -2.4 : -1.9);
     plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);
@@ -568,11 +613,20 @@ export async function createDesk(canvas) {
 
   const render = ({ lid, dolly, on, power, beam: beamLeft, px, py, time }) => {
     beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
-    spot.intensity = 200 * power;
+    const step = Math.min(0.05, Math.max(0, time - lastTime));
+    lastTime = time;
+    bulb += ((lampOn ? 1 : 0) - bulb) * (1 - Math.exp(-step * 11)); // a warm bulb takes a moment
+    const switching = Math.abs((lampOn ? 1 : 0) - bulb) > 0.004;
+    if (!switching) bulb = lampOn ? 1 : 0;
+    const lit = power * bulb;
+    knob.rocker.rotation.z = 0.32 * (0.5 - bulb); // pressed down on the side that is active
+    knob.dot.material.color.copy(knob.dotColor).multiplyScalar(1 - 0.55 * bulb);
+    wall.uniforms.bulb.value = lit;
+    spot.intensity = 200 * lit;
     strip.nearGain.value = 2.6 * power;
     wall.uniforms.power.value = power;
-    lamp.inner.nearGain.value = 5 * power;
-    lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * power);
+    lamp.inner.nearGain.value = 5 * lit;
+    lamp.bulb.material.color.copy(bulbColor).multiplyScalar(0.12 + 0.88 * lit);
     laptop.lid.rotation.x = -LID_OPEN * lid;
     if (Math.abs(lid - shadowLid) > 0.002) {
       renderer.shadowMap.needsUpdate = true;
@@ -595,12 +649,8 @@ export async function createDesk(canvas) {
     // End pose: straight in front of the display, exactly far enough for the rectangle to fill the view
     endTarget.set(0, laptop.lid.position.y + SZ * Math.sin(LID_OPEN), laptop.lid.position.z + SZ * Math.cos(LID_OPEN));
     endDir.set(0, -Math.cos(LID_OPEN), Math.sin(LID_OPEN));
-    const calm = 1 - dolly;
     target.lerpVectors(startTarget, endTarget, Math.min(1, dolly * 1.6) ** 0.9 * (2 - Math.min(1, dolly * 1.6) ** 0.9));
     dir.lerpVectors(startDir, endDir, dolly).normalize();
-    dir.x += px * 0.07 * calm;
-    dir.y += py * 0.04 * calm;
-    dir.normalize();
     const endDist = rh / (2 * TAN);
     camera.position.copy(target).addScaledVector(dir, startDist * (endDist / startDist) ** dolly);
     camera.lookAt(target);
@@ -613,18 +663,16 @@ export async function createDesk(canvas) {
     pt.set(spot.position.x, spot.position.y - 0.2, -3.4).project(camera);
     const lampAt = [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h, startDist / camera.position.distanceTo(target)];
 
-    // where the robot is, in CSS pixels: centre and size of one scene unit there
-    bot.head.getWorldPosition(pt);
-    const away = camera.position.distanceTo(pt);
-    pt.project(camera);
-    botAt = [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h, (h / (2 * TAN * away)) * bot.group.scale.x];
+    // where the things you can press are
+    botAt = onScreen(bot.head.getWorldPosition(pt), bot.group.scale.x);
+    const spots = { lampAt, botAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching };
 
-    if (on <= 0) return { lampAt, botAt, busy: life.busy, quad: null };
+    if (on <= 0) return { ...spots, quad: null };
     const quad = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
       pt.set((x * rw) / 2, -0.002, SZ + (y * rh) / 2).applyMatrix4(laptop.lid.matrixWorld).project(camera);
       return [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h];
     });
-    return { lampAt, botAt, busy: life.busy, quad };
+    return { ...spots, quad };
   };
 
   const dispose = () => {
@@ -653,5 +701,5 @@ export async function createDesk(canvas) {
     await breathe();
   }
 
-  return { resize, render, dispose, setQuality, bot };
+  return { resize, render, dispose, setQuality, setLamp, bot };
 }

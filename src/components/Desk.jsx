@@ -35,6 +35,14 @@ export default function Desk() {
   const page = useRef(null);
   const robot = useRef(null);
   const scene = useRef(null);
+  const knob = useRef(null);
+  const shade = useRef(null);
+  const [lampOn, setLampOn] = useState(true);
+  const switchLamp = () => {
+    if (!scene.current) return;
+    scene.current.setLamp(!lampOn);
+    setLampOn(!lampOn);
+  };
   const [flat, setFlat] = useState(prefersReducedMotion);
 
   useEffect(() => {
@@ -99,7 +107,7 @@ export default function Desk() {
 
     let lastWalked = -1;
     let rest = false;
-    let busy = false; // the robot is moving
+    let busy = false; // the robot or the lamp is changing
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
       const beam = dimBeam(walked);
@@ -127,13 +135,14 @@ export default function Desk() {
       if (!moving && !busy && (rest = !rest)) return; // only the steam moves: half the frames are enough
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const { quad, lampAt, botAt, busy: botBusy } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
-      busy = botBusy;
-      const b = robot.current;
-      b.style.transform = `translate3d(${botAt[0]}px,${botAt[1]}px,0) translate(-50%,-50%) scale(${botAt[2] / 100})`;
-      b.style.visibility = dolly < 0.45 ? 'visible' : 'hidden';
+      const { quad, lampAt, botAt, knobAt, shadeAt, lit, busy: stillMoving } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
+      busy = stillMoving;
+      [[robot, botAt], [knob, knobAt], [shade, shadeAt]].forEach(([button, [x, y, size]]) => {
+        button.current.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${size / 100})`;
+        button.current.style.visibility = dolly < 0.45 ? 'visible' : 'hidden';
+      });
       glow.current.style.transform = `translate3d(${lampAt[0]}px,${lampAt[1]}px,0) scale(${lampAt[2]})`;
-      glow.current.style.opacity = power * (1 - dolly);
+      glow.current.style.opacity = lit * (1 - dolly);
       el.style.opacity = quad ? on : 0;
       if (quad) el.style.transform = screenMatrix(1, quad, vw, vh);
       // the display's own shape gives way to a plain page at the very end
@@ -227,7 +236,7 @@ export default function Desk() {
         <canvas className="desk__canvas" ref={canvas} aria-hidden="true" key="desk" />
         <button
           type="button"
-          className="desk__bot"
+          className="desk__press desk__bot"
           ref={robot}
           aria-label="Tap the desk robot"
           onClick={() => scene.current?.bot.poke()}
@@ -236,6 +245,8 @@ export default function Desk() {
           onFocus={e => e.target.matches(':focus-visible') && scene.current?.bot.setHover(true)}
           onBlur={() => scene.current?.bot.setHover(false)}
         />
+        <button type="button" className="desk__press desk__switch" ref={knob} role="switch" aria-checked={lampOn} aria-label="Desk lamp" onClick={switchLamp} />
+        <button type="button" className="desk__press desk__shade" ref={shade} tabIndex={-1} aria-hidden="true" onClick={switchLamp} />
         <div className="desk__screen" ref={screen} onFocus={onFocus}>
           <div ref={page}>
             <Work onScreen />

@@ -299,12 +299,15 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .desk__glow { position: absolute; left: -70vh; top: -70vh; width: 140vh; height: 140vh; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(255 176 104 / 0.3), rgb(255 160 90 / 0.13) 35%, rgb(255 150 80 / 0.04) 68%, transparent); }
 .desk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease; } /* fades in if someone gets here before the scene is ready */
 .desk__canvas.is-ready { opacity: 1; }
-/* invisible button over the 3D robot; 100px = one scene unit, scaled to match every frame */
-.desk__bot { position: absolute; left: 0; top: 0; width: 144px; height: 104px; padding: 0; border: 0; border-radius: 36px; background: none; cursor: pointer; visibility: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.desk__bot:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+/* invisible buttons over the 3D robot, switch and lamp; 100px = one scene unit, scaled to match every frame */
+.desk__press { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 36px; background: none; cursor: pointer; visibility: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.desk__bot { width: 144px; height: 104px; }
+.desk__switch { width: 88px; height: 60px; }
+.desk__shade { width: 120px; height: 120px; }
+.desk__press:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 .desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; background: var(--paper); transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
 .desk.is-inside .desk__view { background: var(--paper); }
-.desk.is-inside .desk__canvas, .desk.is-inside .desk__glow, .desk.is-inside .desk__bot { visibility: hidden !important; }
+.desk.is-inside .desk__canvas, .desk.is-inside .desk__glow, .desk.is-inside .desk__press { visibility: hidden !important; }
 .desk.is-inside .desk__screen { opacity: 1 !important; pointer-events: auto; }
 
 /* Selected Works on the light display: same layout, ink on paper */
