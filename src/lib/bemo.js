@@ -1,9 +1,12 @@
-// The little robot on the desk. Its face is a 40 × 34 dot display: every expression is a function that says which
+// Bemo, the little robot on the desk: one screen in a dark shell. The face is a 44 × 34 dot display: every expression is a function that says which
 // dots are lit, and each dot eases towards its new value, so faces melt into one another.
 import * as THREE from 'three';
 
-const GX = 40;
+const GX = 44;
 const GY = 34;
+const H = 0.9; // body height
+const FW = 1; // face size
+const FH = (FW * GY) / GX;
 const EYE = 6.1; // half the distance between the eyes, in dots
 
 // Eye shapes. x points outwards from the middle of the face, y points down; both measured from the eye's centre.
@@ -30,7 +33,7 @@ FACES.coffee = (x, y, e, open, time) => {
   return at(CUP, x + 11 + drift, y + 6) || at(ASK, x - 6, y + 1);
 };
 
-export function buildBot({ std, roundRect, env }) {
+export function buildBemo({ std, roundRect, env }) {
   const group = new THREE.Group();
   const shell = (color, roughness) => std(color, roughness, 0.1, { envMap: env, envMapIntensity: 0.55 });
   const dark = shell('#2b2c30', 0.5);
@@ -47,37 +50,23 @@ export function buildBot({ std, roundRect, env }) {
     return m;
   };
 
-  // Stand
-  const foot = block(roundRect(0.62, 0.5, 0.15), 0.06, 0.02, dark, 0, 0, 0);
-  foot.geometry.rotateX(-Math.PI / 2);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.3, 28), dark);
-  neck.position.y = 0.18;
-  group.add(foot, neck);
-
-  // Head: body, camera pill, display
+  // Everything hangs from the base, so Bemo tilts and hops on the desk itself
   const head = new THREE.Group();
-  head.position.y = 0.74;
-  const front = 0.17;
-  head.add(block(squircle(1.4, 0.955, 3.7), 0.36, 0.07, dark, 0, 0, -0.19));
-  head.add(block(roundRect(0.315, 0.78, 0.155), 0.07, 0.03, shell('#35363b', 0.45), -0.477, 0, front - 0.02));
-  const lensAt = new THREE.Vector3(-0.477, 0.25, front + 0.05);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.02, 40).rotateX(Math.PI / 2), std('#0a0a0c', 0.35, 0.3));
-  ring.position.copy(lensAt);
-  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.076, 32, 16).scale(1, 1, 0.35), new THREE.MeshPhysicalMaterial({ color: '#05060c', roughness: 0.08, envMap: env, envMapIntensity: 1.6 }));
-  lens.position.copy(lensAt).z += 0.008;
-  const led = new THREE.Mesh(new THREE.CircleGeometry(0.021, 24), new THREE.MeshBasicMaterial({ color: '#b4ff14', toneMapped: false }));
-  led.position.set(-0.477, 0.105, front + 0.052);
-  head.add(ring, lens, led);
-  head.add(block(squircle(0.95, 0.82, 4), 0.07, 0.03, std('#08080a', 0.3, 0.2, { envMap: env, envMapIntensity: 0.7 }), 0.222, 0, front - 0.02));
+  const middle = new THREE.Group();
+  middle.position.y = H / 2;
+  head.add(middle);
+  const front = 0.19;
+  middle.add(block(squircle(1.14, H, 4), 0.38, 0.08, dark, 0, 0, -0.19));
+  middle.add(block(squircle(1.06, H - 0.08, 4), 0.05, 0.022, std('#08080a', 0.3, 0.2, { envMap: env, envMapIntensity: 0.7 }), 0, 0, front - 0.025));
 
   const cells = new Uint8Array(GX * GY);
   const dots = new THREE.DataTexture(cells, GX, GY, THREE.RedFormat);
   dots.needsUpdate = true;
   const face = new THREE.Mesh(
-    new THREE.ShapeGeometry(squircle(0.88, 0.75, 4)),
+    new THREE.ShapeGeometry(squircle(FW, FH, 4)),
     new THREE.ShaderMaterial({
       uniforms: { dots: { value: dots } },
-      vertexShader: 'varying vec2 u; void main(){ u = position.xy / vec2(0.88, 0.75) + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: `varying vec2 u; void main(){ u = position.xy / vec2(${FW.toFixed(4)}, ${FH.toFixed(4)}) + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D dots; varying vec2 u;
         void main(){
           vec2 g = u * vec2(${GX}.0, ${GY}.0);
@@ -93,10 +82,10 @@ export function buildBot({ std, roundRect, env }) {
         }`
     })
   );
-  face.position.set(0.222, 0, front + 0.0515);
-  head.add(face);
+  face.position.z = front + 0.0265;
+  middle.add(face);
   group.add(head);
-  [ring, lens, led, face].forEach(m => (m.userData.noShadow = true));
+  face.userData.noShadow = true;
 
   // ---- behaviour ----
   let mood = 'calm';
@@ -170,19 +159,21 @@ export function buildBot({ std, roundRect, env }) {
     hop += hopSpeed * dt;
     shake = Math.max(0, shake - dt * 1.3);
     head.rotation.set(pitch - hop * 1.2, yaw + Math.sin(now * 38) * shake * 0.09, asleep ? 0.05 : 0);
-    head.position.y = 0.74 + hop;
+    // resting on whichever edge is lowest; a landing squashes it a little
+    head.position.y = Math.max(0, hop) + 0.17 * Math.abs(Math.sin(head.rotation.x)) + 0.4 * Math.abs(Math.sin(head.rotation.z));
+    head.scale.y = 1 + Math.min(0, hop) * 2;
 
     if (now > blinkAt + 0.16) blinkAt = now + 2 + Math.random() * 3.5;
     const open = now > blinkAt ? Math.max(0.12, Math.abs((now - blinkAt) / 0.08 - 1)) : 1;
-    led.material.color.set('#b4ff14').multiplyScalar(asleep ? 0.35 + 0.25 * Math.sin(now * 1.6) : 1);
 
     const draw = FACES[mood];
+    const zoom = mood === 'coffee' ? 1 : 1.24; // faces fill the screen; the cup is drawn dot by dot
     const fade = 1 - Math.exp(-dt * 20);
     let busy = false;
     for (let j = 0; j < GY; j++)
       for (let i = 0; i < GX; i++) {
-        const x = i + 0.5 - GX / 2 - eyeX;
-        const y = GY / 2 - j - 0.5 - eyeY; // texture rows run upwards
+        const x = (i + 0.5 - GX / 2 - eyeX) / zoom;
+        const y = (GY / 2 - j - 0.5 - eyeY) / zoom; // texture rows run upwards
         const k = j * GX + i;
         const to = draw(x, y, Math.abs(x) - EYE, open, now) ? 1 : 0;
         const d = to - lit[k];
@@ -197,5 +188,5 @@ export function buildBot({ std, roundRect, env }) {
     return { busy: busy || turning, turning };
   };
 
-  return { group, head, update, poke, wake, show, setHover: on => { hover = on; if (on) wake(); } };
+  return { group, middle, update, poke, wake, show, setHover: on => { hover = on; if (on) wake(); } };
 }

@@ -33,7 +33,7 @@ export default function Desk() {
   const glow = useRef(null);
   const screen = useRef(null);
   const page = useRef(null);
-  const robot = useRef(null);
+  const bemo = useRef(null);
   const scene = useRef(null);
   const knob = useRef(null);
   const shade = useRef(null);
@@ -107,7 +107,7 @@ export default function Desk() {
 
     let lastWalked = -1;
     let rest = false;
-    let busy = false; // the robot or the lamp is changing
+    let busy = false; // Bemo or the lamp is changing
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
       const beam = dimBeam(walked);
@@ -129,15 +129,15 @@ export default function Desk() {
       if (now) return; // fully inside: it is just a page, nothing to draw
       if (!desk) return; // still loading: the wall stays empty for a moment
       const moving = walked !== lastWalked || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002;
-      if (walked !== lastWalked) desk.bot.wake();
+      if (walked !== lastWalked) desk.bemo.wake();
       lastWalked = walked;
       pace(time, moving);
       if (!moving && !busy && (rest = !rest)) return; // only the steam moves: half the frames are enough
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const { quad, lampAt, botAt, knobAt, shadeAt, lit, busy: stillMoving } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
+      const { quad, lampAt, bemoAt, knobAt, shadeAt, lit, busy: stillMoving } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
       busy = stillMoving;
-      [[robot, botAt], [knob, knobAt], [shade, shadeAt]].forEach(([button, [x, y, size]]) => {
+      [[bemo, bemoAt], [knob, knobAt], [shade, shadeAt]].forEach(([button, [x, y, size]]) => {
         button.current.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${size / 100})`;
         button.current.style.visibility = dolly < 0.45 ? 'visible' : 'hidden';
       });
@@ -157,7 +157,7 @@ export default function Desk() {
       if (e.pointerType !== 'mouse') return;
       mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
-      desk?.bot.wake();
+      desk?.bemo.wake();
     };
 
     measure();
@@ -236,14 +236,14 @@ export default function Desk() {
         <canvas className="desk__canvas" ref={canvas} aria-hidden="true" key="desk" />
         <button
           type="button"
-          className="desk__press desk__bot"
-          ref={robot}
-          aria-label="Tap the desk robot"
-          onClick={() => scene.current?.bot.poke()}
-          onPointerEnter={e => e.pointerType === 'mouse' && scene.current?.bot.setHover(true)}
-          onPointerLeave={() => scene.current?.bot.setHover(false)}
-          onFocus={e => e.target.matches(':focus-visible') && scene.current?.bot.setHover(true)}
-          onBlur={() => scene.current?.bot.setHover(false)}
+          className="desk__press desk__bemo"
+          ref={bemo}
+          aria-label="Bemo, the desk robot"
+          onClick={() => scene.current?.bemo.poke()}
+          onPointerEnter={e => e.pointerType === 'mouse' && scene.current?.bemo.setHover(true)}
+          onPointerLeave={() => scene.current?.bemo.setHover(false)}
+          onFocus={e => e.target.matches(':focus-visible') && scene.current?.bemo.setHover(true)}
+          onBlur={() => scene.current?.bemo.setHover(false)}
         />
         <button type="button" className="desk__press desk__switch" ref={knob} role="switch" aria-checked={lampOn} aria-label="Desk lamp" onClick={switchLamp} />
         <button type="button" className="desk__press desk__shade" ref={shade} tabIndex={-1} aria-hidden="true" onClick={switchLamp} />

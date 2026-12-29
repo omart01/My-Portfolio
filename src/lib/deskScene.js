@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildBot } from './deskBot';
+import { buildBemo } from './bemo';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
@@ -482,11 +482,11 @@ export async function createDesk(canvas) {
   const knob = buildSwitch(env);
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
-  const bot = buildBot({ std, roundRect, env });
+  const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bot.group, knob.group, knob.cable];
+  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -508,7 +508,7 @@ export async function createDesk(canvas) {
   blob(mug.group, 1.25, 1.25);
   blob(pens, 1.3, 1.3);
   blob(lamp.group, 0.9, 0.9);
-  blob(bot.group, 1.3, 1.1);
+  blob(bemo.group, 1.7, 1.1);
   blob(plantRight, 1.9, 1.9);
   blob(plantLeft, 1.9, 1.9);
 
@@ -537,9 +537,9 @@ export async function createDesk(canvas) {
   let rw = SW; // the page-shaped rectangle on the display
   let rh = SH;
   let shadowLid = -1;
-  let botYaw = 0;
-  let sawLid = false; // the robot has noticed the laptop opening
-  let botAt = [0, 0, 0];
+  let bemoYaw = 0;
+  let sawLid = false; // Bemo has noticed the laptop opening
+  let bemoAt = [0, 0, 0];
   const look = [0, 0];
   let lampOn = true;
   let bulb = 1; // the lamp's own brightness, easing towards on or off
@@ -553,7 +553,7 @@ export async function createDesk(canvas) {
   };
   const setLamp = on => {
     lampOn = on;
-    bot.show(on ? ['smile', 1.6] : ['wow', 0.9], ['calm', 0.1]);
+    bemo.show(on ? ['smile', 1.6] : ['wow', 0.9], ['calm', 0.1]);
   };
   const bulbColor = lamp.bulb.material.color.clone();
   const startTarget = new THREE.Vector3();
@@ -589,9 +589,9 @@ export async function createDesk(canvas) {
     startDir.set(0, tall ? 0.36 : 0.26, 1).normalize();
     mug.group.position.set(tall ? 1.35 : 2.75, 0, tall ? 2.1 : 0.75);
     mug.group.rotation.y = -0.5;
-    bot.group.position.set(tall ? -1.2 : -2.85, 0, tall ? 2.25 : 0.95);
-    bot.group.scale.setScalar(tall ? 0.85 : 1);
-    botYaw = tall ? 0.12 : 0.34;
+    bemo.group.position.set(tall ? -1.15 : -2.6, 0, tall ? 2.2 : 1);
+    bemo.group.scale.setScalar(tall ? 0.72 : 0.74);
+    bemoYaw = tall ? 0.12 : 0.34;
     const s = tall ? [0.12, 2.4] : [-2.12, -0.42];
     knob.group.position.set(s[0], 0, s[1]);
     knob.group.rotation.y = tall ? 0.12 : 0.5;
@@ -632,15 +632,15 @@ export async function createDesk(canvas) {
       renderer.shadowMap.needsUpdate = true;
       shadowLid = lid;
     }
-    // The robot follows the pointer, but the laptop opening is more interesting
+    // Bemo follows the pointer, but the laptop opening is more interesting
     if (lid > 0.05 && lid < 0.95) {
-      if (!sawLid) bot.show(['wow', 0.8], ['smile', 1.6]);
+      if (!sawLid) bemo.show(['wow', 0.8], ['smile', 1.6]);
       sawLid = true;
     } else if (lid === 0) sawLid = false;
     const glance = lid > 0.05 && lid < 0.95 ? 1 : 0;
-    look[0] = glance ? 0.9 : THREE.MathUtils.clamp((px - (botAt[0] / w) * 2 + 1) * 0.9, -1, 1);
-    look[1] = glance ? -0.1 : THREE.MathUtils.clamp((py - (botAt[1] / h) * 2 + 1) * 0.9, -1, 1);
-    const life = bot.update(time, look, botYaw);
+    look[0] = glance ? 0.9 : THREE.MathUtils.clamp((px - (bemoAt[0] / w) * 2 + 1) * 0.9, -1, 1);
+    look[1] = glance ? -0.1 : THREE.MathUtils.clamp((py - (bemoAt[1] / h) * 2 + 1) * 0.9, -1, 1);
+    const life = bemo.update(time, look, bemoYaw);
     if (life.turning) renderer.shadowMap.needsUpdate = true;
     laptop.display.material.color.copy(paper).multiplyScalar(on);
     screenLight.intensity = on * 1.6;
@@ -664,8 +664,8 @@ export async function createDesk(canvas) {
     const lampAt = [((pt.x + 1) / 2) * w, ((1 - pt.y) / 2) * h, startDist / camera.position.distanceTo(target)];
 
     // where the things you can press are
-    botAt = onScreen(bot.head.getWorldPosition(pt), bot.group.scale.x);
-    const spots = { lampAt, botAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching };
+    bemoAt = onScreen(bemo.middle.getWorldPosition(pt), bemo.group.scale.x);
+    const spots = { lampAt, bemoAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching };
 
     if (on <= 0) return { ...spots, quad: null };
     const quad = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
@@ -701,5 +701,5 @@ export async function createDesk(canvas) {
     await breathe();
   }
 
-  return { resize, render, dispose, setQuality, setLamp, bot };
+  return { resize, render, dispose, setQuality, setLamp, bemo };
 }
