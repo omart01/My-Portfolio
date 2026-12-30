@@ -466,8 +466,8 @@ export async function createDesk(canvas) {
   beam.position.set(8, 7, -3);
   scene.add(beam);
   // The lamp is behind the nameplate, so the room's bounced light is added on its front
+  let plateGain = 1;
   const plateLights = plate.children.map(m => nearLight(m.material, '#ffe4cc', 6));
-  plateLights.forEach(l => l.nearAt.value.set(-0.5, 1.3, 1.9));
   const leafLights = [vines.leaf, vines.stem].map(m => nearLight(m, '#ffdcae', 7));
   leafLights.forEach(l => l.nearAt.value.set(0, -1.1, 1.8));
   const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
@@ -528,26 +528,30 @@ export async function createDesk(canvas) {
     rh = a > SW / SH ? SW / a : SH;
     rw = rh * a;
     const tall = a < 0.95; // phones, portrait tablets: closer grouping so everything stays in frame
-    startDist = Math.max(11.6, (tall ? 4.9 : 8.6) / (2 * TAN * a));
-    startTarget.set(0, tall ? (a > 0.6 ? 0.85 : 1.4) : 1.02, -0.4);
+    startDist = Math.max(11.6, (tall ? 4.9 : 10.2) / (2 * TAN * a));
+    startTarget.set(0, tall ? (a > 0.6 ? 0.85 : 1.4) : 1.1, -0.4);
     startDir.set(0, 0.36, 1).normalize();
-    mug.group.position.set(tall ? 1.36 : 3.42, 0, tall ? 2.1 : 0.7);
+    mug.group.position.set(tall ? 1.36 : 3.36, 0, tall ? 2.1 : 1.35);
     mug.group.rotation.y = tall ? -1.2 : -0.9;
-    bemo.group.position.set(tall ? 0.38 : 2.36, 0, tall ? 2.25 : 0.95);
+    bemo.group.position.set(tall ? 0.38 : 2.32, 0, tall ? 2.25 : 1.35);
     bemo.group.scale.setScalar(tall ? 0.72 : 0.74);
     bemoYaw = tall ? -0.3 : -0.45;
     notebook.position.set(tall ? -1 : -3.02, 0, tall ? 2.2 : 1.05);
     notebook.rotation.y = tall ? 0.22 : 0.32;
     notebook.scale.setScalar(tall ? 0.64 : 0.86);
-    plate.position.set(tall ? 0.1 : 0, 0, tall ? 3.3 : 2.4);
+    // tall screens have no room beside the laptop, so there the nameplate stays in front of it
+    plate.position.set(tall ? 0.1 : 3.1, 0, tall ? 3.3 : -1.7);
+    plate.rotation.y = tall ? 0 : -0.06;
     plate.scale.setScalar(tall ? 0.76 : 1);
+    plateGain = tall ? 1 : 3.2; // beside the laptop it is out of the lamp's reach
+    plateLights.forEach(l => l.nearAt.value.set(plate.position.x - 0.5, 1.3, plate.position.z + (tall ? -0.5 : 0.75)));
     const s = tall ? [-1.8, 0.75] : [-2.12, -0.42];
     knob.group.position.set(s[0], 0, s[1]);
     knob.group.rotation.y = tall ? 1.35 : 0.5;
     knob.group.scale.setScalar(tall ? 0.95 : 1);
     knob.route(tall ? [s, [-1.86, 0.3], [-2.0, -0.6], [-1.6, -2.1]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.2], [-2.6, -1.7]]);
-    pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
-    lamp.group.position.set(tall ? -1.6 : -2.85, 0, tall ? -2.3 : -1.95);
+    pens.position.set(tall ? -2.2 : -4.3, 0, tall ? -2.6 : -1.7);
+    lamp.group.position.set(tall ? -1.3 : -2.85, 0, tall ? -2.3 : -1.95);
     // the vines start at whatever the camera sees as its top edge, at their depth
     const depth = tall ? -2.2 : -1.7;
     camera.position.copy(startTarget).addScaledVector(startDir, startDist);
@@ -582,7 +586,7 @@ export async function createDesk(canvas) {
     knob.rocker.rotation.z = 0.32 * (0.5 - bulb); // pressed down on the side that is active
     knob.dot.material.color.copy(knob.dotColor).multiplyScalar(1 - 0.55 * bulb);
     wall.uniforms.bulb.value = lit;
-    plateLights.forEach(l => (l.nearGain.value = 1.5 * power + 9 * lit));
+    plateLights.forEach(l => (l.nearGain.value = (1.5 * power + 9 * lit) * plateGain));
     spot.intensity = 200 * lit;
     wall.uniforms.power.value = power;
     lamp.light.color.lerpColors(frosted, bulbColor, lit);
