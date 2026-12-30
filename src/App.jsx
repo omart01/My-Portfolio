@@ -1,34 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
-import Hero from './components/Hero';
-import Onboarding from './components/Onboarding';
-import Experience from './components/Experience';
+import { useCallback, useRef, useState } from 'react';
 import Desk from './components/Desk';
+import Hero from './components/Hero';
+import Experience from './components/Experience';
+import Work from './components/Work';
 import SideRays from './components/reactbits/SideRays';
-import { lockScroll, startSmoothScroll } from './lib/motion';
+import { startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
+history.scrollRestoration = 'manual'; // every visit starts at the desk
 
+// The visitor finds Omar's desk, goes in through the Mac's screen, and lands on the hero.
 export default function App() {
-  const [phase, setPhase] = useState('onboarding'); // onboarding → leaving → done
-  const [ready, setReady] = useState(false); // the hero's card is prepared, so nothing interrupts the writing
-
-  const prepared = useCallback(() => setReady(true), []);
-  const leave = useCallback(() => setPhase(p => (p === 'onboarding' ? 'leaving' : p)), []);
-  const done = useCallback(() => setPhase('done'), []);
-
-  // No scrolling until the hero has landed; the short delay lets a trackpad's leftover glide run out.
-  useEffect(() => {
-    const unlock = lockScroll();
-    if (phase !== 'done') return undefined;
-    const t = setTimeout(unlock, 500);
-    return () => clearTimeout(t);
-  }, [phase]);
-
-  // Slow connection: don't keep the visitor waiting for the card
-  useEffect(() => {
-    const t = setTimeout(prepared, 1600);
-    return () => clearTimeout(t);
-  }, [prepared]);
+  const behind = useRef(null); // the hero, lying behind the Mac's screen
+  const [settled, setSettled] = useState(false); // the desk is up, so the rest can be prepared without disturbing it
+  const [arrived, setArrived] = useState(false);
+  const settle = useCallback(() => setSettled(true), []);
+  const arrive = useCallback(() => setArrived(true), []);
 
   return (
     <main id="main">
@@ -36,10 +23,12 @@ export default function App() {
       <div className="page-bg" aria-hidden="true">
         <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
       </div>
-      <Hero entered={phase !== 'onboarding'} onReady={prepared} />
-      {phase === 'done' && <Experience />}
-      {phase === 'done' && <Desk />}
-      {phase !== 'done' && <Onboarding ready={ready} leaving={phase === 'leaving'} onWritten={leave} onDone={done} />}
+      <Desk next={behind} onReady={settle} onArrive={arrive} />
+      <div className="behind" ref={behind}>
+        <Hero prepare={settled || arrived} entered={arrived} />
+      </div>
+      <Experience />
+      <Work />
     </main>
   );
 }

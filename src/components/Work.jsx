@@ -29,9 +29,6 @@ const SPEC = {
   proximity: 250
 };
 
-// On the light desk screen the button is solid ink instead of glass.
-const SPEC_LIGHT = { ...SPEC, tint: '#17181c', tintOpacity: 1, baseColor: '#17181c' };
-
 const BASE = import.meta.env.BASE_URL;
 
 // Placeholder screen: tinted gradient + skeleton UI. Swap for a real <img> per project later.
@@ -120,8 +117,7 @@ function Laptop() {
   );
 }
 
-// onScreen: shown inside the desk's laptop (light theme, no scroll reveals: the camera move is the reveal).
-export default function Work({ onScreen = false }) {
+export default function Work() {
   const root = useRef(null);
   const card = useRef(null);
   const stage = useRef(null);
@@ -167,7 +163,7 @@ export default function Work({ onScreen = false }) {
 
   // Section reveal on scroll (the title reveals itself via SplitText).
   useEffect(() => {
-    if (reduce || onScreen) return undefined;
+    if (reduce) return undefined;
     const tween = gsap.from(root.current.querySelectorAll('[data-reveal]'), {
       y: 60,
       autoAlpha: 0,
@@ -181,7 +177,7 @@ export default function Work({ onScreen = false }) {
       tween.scrollTrigger?.kill();
       tween.kill();
     };
-  }, [reduce, onScreen]);
+  }, [reduce]);
 
   // Gentle tilt of the mockups toward the pointer.
   useEffect(() => {
@@ -236,26 +232,20 @@ export default function Work({ onScreen = false }) {
   const tint = { filter: project.hue ? `hue-rotate(${project.hue}deg)` : undefined };
 
   return (
-    <section className={`work${onScreen ? ' work--screen' : ''}`} id="work" ref={root} aria-labelledby="work-title">
-      {onScreen ? (
-        <h2 id="work-title" className="work__title">Selected Works</h2>
-      ) : (
-        <>
-          <SplitText
-            tag="h2"
-            text="Selected Works"
-            className="work__title"
-            splitType="chars"
-            delay={22}
-            duration={1.1}
-            ease="expo.out"
-            from={{ opacity: 0, y: 60 }}
-            to={{ opacity: 1, y: 0 }}
-            textAlign="left"
-          />
-          <span id="work-title" className="sr-only">Selected Works</span>
-        </>
-      )}
+    <section className="work" id="work" ref={root} aria-labelledby="work-title">
+      <SplitText
+        tag="h2"
+        text="Selected Works"
+        className="work__title"
+        splitType="chars"
+        delay={22}
+        duration={1.1}
+        ease="expo.out"
+        from={{ opacity: 0, y: 60 }}
+        to={{ opacity: 1, y: 0 }}
+        textAlign="left"
+      />
+      <span id="work-title" className="sr-only">Selected Works</span>
 
       <div className="work__body" ref={card}>
         <div className="work__side">
@@ -286,7 +276,7 @@ export default function Work({ onScreen = false }) {
             </div>
             <p className="work__desc" data-w="text">{project.desc}</p>
             <div data-w="text">
-              <SpecularButton {...(onScreen ? SPEC_LIGHT : SPEC)} as="a" href={project.href} size="lg" radius={8} className="work__cta">
+              <SpecularButton {...SPEC} as="a" href={project.href} size="lg" radius={8} className="work__cta">
                 View case study <span aria-hidden="true">→</span>
               </SpecularButton>
             </div>

@@ -1,16 +1,19 @@
-// The desk under the wall: laptop, coffee and pen holder modelled in code, an LED lamp,
+// Omar's desk: laptop, coffee and pen holder modelled in code, an LED lamp,
 // trailing vines and walnut top, in front of a slatted wood wall lit from below by a hidden warm strip.
-// render() draws a frame and returns where the lamp glows on the wall and where the page-shaped rectangle on the
-// laptop's display lands in CSS pixels (TL, TR, BR, BL), so live HTML can be warped onto it.
+// render() draws a frame and returns where the lamp glows on the wall, where the things to press are, and where the
+// page-shaped rectangle on the laptop's display lands in CSS pixels (TL, TR, BR, BL), so live HTML can be warped onto it.
+// snapshot() + read() take over while the notebook is being read: the desk becomes a still picture and only the book is drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBemo } from './bemo';
-import { buildLamp, buildMugBody, buildNameplate, loadEngraving } from './deskProps';
-import { buildNotebook, loadHandwriting } from './deskNotebook';
+import { buildLamp, buildMugBody, buildNameplate, buildPencil, loadEngraving } from './deskProps';
+import { BOOK, SHEETS, buildBook } from './book';
+import { loadHandwriting, loadType } from './bookPages';
 import { buildVines } from './deskVines';
 
-export const PAPER = '#f1f0ed';
+const READING_LIGHT = 74;
+const SCREEN = '#0b1030'; // the idle display, seen only at its very edge
 const FOV = 30;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const LID_OPEN = THREE.MathUtils.degToRad(110);
@@ -352,7 +355,7 @@ async function loadAssets(maxAnisotropy) {
     });
   const [map, roughnessMap] = await Promise.all([
     wood('color', true), wood('rough'),
-    loadHandwriting(), loadEngraving()
+    loadHandwriting(), loadEngraving(), loadType()
   ]);
   return { wood: { map, roughnessMap } };
 }
@@ -420,19 +423,20 @@ export async function createDesk(canvas) {
   const knob = buildSwitch(env);
   await breathe();
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-  const notebook = buildNotebook({ std, slab, canvasTexture, anisotropy });
+  const book = buildBook({ std, slab, canvasTexture, anisotropy });
+  const pencil = buildPencil(std);
   const plate = buildNameplate({ std, canvasTexture, wood: assets.wood.map, anisotropy, name: 'OMAR KHALED', role: 'PRODUCT DESIGNER AT CYSHIELD' });
   const vines = buildVines({ std, canvasTexture, anisotropy });
   const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, vines.group, bemo.group, knob.group, knob.cable, notebook, plate];
+  const things = [laptop.group, mug.group, pens, lamp.group, vines.group, bemo.group, knob.group, knob.cable, pencil, plate, book.group];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
       m.castShadow = m !== mug.steam && !m.userData.noShadow;
-      m.receiveShadow = m.castShadow;
+      m.receiveShadow = m !== mug.steam && (m.castShadow || o === book.group);
     });
     scene.add(o);
   });
@@ -444,6 +448,7 @@ export async function createDesk(canvas) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), blobMat);
     m.position.y = 0.006;
     parent.add(m);
+    return m;
   };
   blob(laptop.group, W * 1.3, D * 1.35);
   blob(mug.group, 1.25, 1.25);
@@ -451,7 +456,8 @@ export async function createDesk(canvas) {
   blob(lamp.group, 1.9, 1.4);
   blob(bemo.group, 1.7, 1.1);
   blob(plate, 2.6, 0.75);
-  blob(notebook, 2.75, 1.95);
+  const bookBlob = blob(book.group, BOOK.width * 1.3, BOOK.height * 1.25);
+  bookBlob.material = blobMat.clone();
 
   // Lamp light on the desk, and the page's cool beam from the top right
   const spot = new THREE.SpotLight('#ffc78a', 200, 0, 0.98, 0.75, 2);
@@ -468,9 +474,10 @@ export async function createDesk(canvas) {
   // The lamp is behind the nameplate, so the room's bounced light is added on its front
   let plateGain = 1;
   const plateLights = plate.children.map(m => nearLight(m.material, '#ffe4cc', 6));
+  plateLights.forEach(l => l.nearAt.value.set(-0.5, 1.3, 1.9));
   const leafLights = [vines.leaf, vines.stem].map(m => nearLight(m, '#ffdcae', 7));
   leafLights.forEach(l => l.nearAt.value.set(0, -1.1, 1.8));
-  const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
+  const screenLight = new THREE.PointLight('#a9b8ff', 0, 9, 2);
   screenLight.position.set(0, 1.25, -0.4);
   scene.add(screenLight);
 
@@ -481,7 +488,6 @@ export async function createDesk(canvas) {
   let rh = SH;
   let shadowLid = -1;
   let bemoYaw = 0;
-  let sawLid = false; // Bemo has noticed the laptop opening
   let bemoAt = [0, 0, 0];
   const look = [0, 0];
   let lampOn = true;
@@ -493,6 +499,18 @@ export async function createDesk(canvas) {
     const away = camera.position.distanceTo(v);
     v.project(camera);
     return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h, (h / (2 * TAN * away)) * scale];
+  };
+  // The notebook: lying on the desk, or held up in front of the camera
+  const UP = new THREE.Vector3(0, 1, 0);
+  const pose = () => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), scale: 1 });
+  const deskPose = pose();
+  const readPose = pose();
+  let single = false; // one page at a time
+  let peeked = 0;
+  const layBook = () => {
+    book.group.position.copy(deskPose.at);
+    book.group.quaternion.copy(deskPose.turn);
+    book.group.scale.setScalar(deskPose.scale);
   };
   const setLamp = on => {
     lampOn = on;
@@ -507,13 +525,15 @@ export async function createDesk(canvas) {
   const target = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const pt = new THREE.Vector3();
-  const paper = new THREE.Color(PAPER);
+  const idle = new THREE.Color(SCREEN);
 
   // Drawing resolution, relative to the best this screen gets
   let quality = 1;
-  const setQuality = q => {
+  let sharp = false; // reading: only the book is drawn, so it can afford every pixel
+  const setQuality = (q = quality, reading = sharp) => {
     quality = q;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75) * q);
+    sharp = reading;
+    renderer.setPixelRatio(sharp ? Math.min(window.devicePixelRatio || 1, 2) * Math.max(q, 0.75) : Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75) * q);
     renderer.setSize(w, h, false);
     wall.uniforms.viewH.value = renderer.domElement.height;
   };
@@ -536,15 +556,18 @@ export async function createDesk(canvas) {
     bemo.group.position.set(tall ? 0.38 : 2.32, 0, tall ? 2.25 : 1.35);
     bemo.group.scale.setScalar(tall ? 0.72 : 0.74);
     bemoYaw = tall ? -0.3 : -0.45;
-    notebook.position.set(tall ? -1 : -3.02, 0, tall ? 2.2 : 1.05);
-    notebook.rotation.y = tall ? 0.22 : 0.32;
-    notebook.scale.setScalar(tall ? 0.64 : 0.86);
+    deskPose.at.set(tall ? -1.02 : -3.02, 0, tall ? 2.3 : 1.2);
+    deskPose.turn.setFromAxisAngle(UP, tall ? 0.2 : 0.3);
+    deskPose.scale = tall ? 0.7 : 1.06;
+    pencil.position.set(tall ? -1.36 : -1.98, 0.034, tall ? 3.45 : 2.02);
+    pencil.rotation.y = tall ? 0.12 : 0.62;
+    pencil.scale.setScalar(tall ? 0.8 : 1);
+    single = tall;
     // tall screens have no room beside the laptop, so there the nameplate stays in front of it
     plate.position.set(tall ? 0.1 : 3.1, 0, tall ? 3.3 : -1.7);
     plate.rotation.y = tall ? 0 : -0.06;
     plate.scale.setScalar(tall ? 0.76 : 1);
-    plateGain = tall ? 1 : 3.2; // beside the laptop it is out of the lamp's reach
-    plateLights.forEach(l => l.nearAt.value.set(plate.position.x - 0.5, 1.3, plate.position.z + (tall ? -0.5 : 0.75)));
+    plateGain = tall ? 1 : 1.5; // beside the laptop it is out of the lamp's reach
     const s = tall ? [-1.8, 0.75] : [-2.12, -0.42];
     knob.group.position.set(s[0], 0, s[1]);
     knob.group.rotation.y = tall ? 1.35 : 0.5;
@@ -568,12 +591,12 @@ export async function createDesk(canvas) {
     spot.target.position.set(tall ? 0.2 : 0.1, 0, tall ? 0.9 : 0.6);
     wall.uniforms.lamp.value.copy(spot.position);
     shadowLid = -1;
-    // the display's notch and corners in page pixels, for the live page lying on top of it
+    // the whole display and its notch and corners in page pixels, for the live screen lying on top of it
     const unit = w / rw;
-    return { notch: [NOTCH[0] * unit, Math.max(0, NOTCH[1] - (SH - rh) / 2) * unit], corner: rw > SW - 0.01 ? CORNER * unit : 0 };
+    return { notch: [NOTCH[0] * unit, NOTCH[1] * unit], corner: CORNER * unit, full: [SW * unit, SH * unit] };
   };
 
-  const render = ({ lid, dolly, on, power, beam: beamLeft, px, py, time }) => {
+  const render = ({ lid, down, dolly, on, power, beam: beamLeft, peek, px, py, time }) => {
     beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
     const step = Math.min(0.05, Math.max(0, time - lastTime));
     lastTime = time;
@@ -582,7 +605,7 @@ export async function createDesk(canvas) {
     if (!switching) bulb = lampOn ? 1 : 0;
     const lit = power * bulb;
     leafLights.forEach(l => (l.nearGain.value = 2.2 * power + 4.6 * lit));
-    const lowering = vines.update(time, step, THREE.MathUtils.smoothstep(lid, 0.4, 0.95));
+    const lowering = vines.update(time, step, down);
     knob.rocker.rotation.z = 0.32 * (0.5 - bulb); // pressed down on the side that is active
     knob.dot.material.color.copy(knob.dotColor).multiplyScalar(1 - 0.55 * bulb);
     wall.uniforms.bulb.value = lit;
@@ -591,22 +614,20 @@ export async function createDesk(canvas) {
     wall.uniforms.power.value = power;
     lamp.light.color.lerpColors(frosted, bulbColor, lit);
     laptop.lid.rotation.x = -LID_OPEN * lid;
+    layBook();
+    if (book.pose(peek)) renderer.shadowMap.needsUpdate = true;
+    const peeking = peek !== peeked;
+    peeked = peek;
     if (Math.abs(lid - shadowLid) > 0.002) {
       renderer.shadowMap.needsUpdate = true;
       shadowLid = lid;
     }
-    // Bemo follows the pointer, but the laptop opening is more interesting
-    if (lid > 0.05 && lid < 0.95) {
-      if (!sawLid) bemo.show(['wow', 0.8], ['smile', 1.6]);
-      sawLid = true;
-    } else if (lid === 0) sawLid = false;
-    const glance = lid > 0.05 && lid < 0.95 ? 1 : 0;
-    look[0] = glance ? -0.9 : THREE.MathUtils.clamp((px - (bemoAt[0] / w) * 2 + 1) * 0.9, -1, 1);
-    look[1] = glance ? -0.1 : THREE.MathUtils.clamp((py - (bemoAt[1] / h) * 2 + 1) * 0.9, -1, 1);
+    look[0] = THREE.MathUtils.clamp((px - (bemoAt[0] / w) * 2 + 1) * 0.9, -1, 1);
+    look[1] = THREE.MathUtils.clamp((py - (bemoAt[1] / h) * 2 + 1) * 0.9, -1, 1);
     const life = bemo.update(time, look, bemoYaw);
     if (life.turning) renderer.shadowMap.needsUpdate = true;
-    laptop.display.material.color.copy(paper).multiplyScalar(on);
-    screenLight.intensity = on * 1.6;
+    laptop.display.material.color.copy(idle).multiplyScalar(on);
+    screenLight.intensity = on * 0.9;
     mug.steam.material.uniforms.t.value = time;
 
     // End pose: straight in front of the display, exactly far enough for the rectangle to fill the view
@@ -628,7 +649,7 @@ export async function createDesk(canvas) {
 
     // where the things you can press are
     bemoAt = onScreen(bemo.middle.getWorldPosition(pt), bemo.group.scale.x);
-    const spots = { lampAt, bemoAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching || lowering };
+    const spots = { lampAt, bemoAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, bookAt: onScreen(pt.copy(deskPose.at), deskPose.scale), busy: life.busy || switching || lowering || peeking };
 
     if (on <= 0) return { ...spots, quad: null };
     const quad = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
@@ -637,6 +658,81 @@ export async function createDesk(canvas) {
     });
     return { ...spots, quad };
   };
+
+  // The desk without its notebook, painted onto 2D canvases (any size). Called with the settings of the last render.
+  const snapshot = (canvases, settings) => {
+    alone(false);
+    book.group.visible = false;
+    renderer.shadowMap.needsUpdate = true;
+    render(settings);
+    canvases.forEach(([c, k]) => {
+      c.width = Math.round(canvas.width * k);
+      c.height = Math.round(canvas.height * k);
+      c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+    });
+    book.group.visible = true;
+  };
+  const alone = on => scene.children.forEach(o => { if (!o.isLight && o !== book.group && o !== spot.target) o.visible = !on; });
+
+  // Draw only the notebook. lift: 0 on the desk … 1 in front of the camera. Returns the open book's size in CSS pixels.
+  const lampSpot = new THREE.Vector3();
+  const lampAim = new THREE.Vector3();
+  const reading = { spot: new THREE.Vector3(), color: new THREE.Color('#fff0dc') };
+  const lampColor = spot.color.clone();
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  const back = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const tilt = new THREE.Quaternion();
+  const read = ({ lift, at, side }) => {
+    alone(true);
+    camera.matrixWorld.extractBasis(right, up, back);
+    const wide = single ? BOOK.page : 2 * BOOK.width;
+    const roomX = (w - (single ? 28 : 160)) / w;
+    const roomY = (h - (single ? 190 : 150)) / h;
+    const dist = Math.max(wide / (2 * TAN * camera.aspect * roomX), BOOK.height / (2 * TAN * roomY));
+    readPose.at.copy(camera.position).addScaledVector(back, -dist).addScaledVector(up, 2 * TAN * dist * (single ? 0.012 : 0.022));
+    basis.makeBasis(right, back, pt.copy(up).negate());
+    readPose.turn.setFromRotationMatrix(basis).multiply(tilt.setFromAxisAngle(pt.set(1, 0, 0), single ? -0.05 : -0.13));
+
+    const g = book.group;
+    g.position.lerpVectors(deskPose.at, readPose.at, lift);
+    g.position.y += Math.sin(Math.PI * lift) * 0.35;
+    g.quaternion.slerpQuaternions(deskPose.turn, readPose.turn, lift);
+    g.scale.setScalar(THREE.MathUtils.lerp(deskPose.scale, 1, lift));
+    bookBlob.material.opacity = Math.max(0, 1 - lift * 5);
+    book.pose(at, single ? side : 0);
+    const soon = Math.min(1, lift * 1.8); // the change of light is over before the book fills the view
+    book.shade(soon);
+
+    // the lamp's light becomes a calm reading light over the reader's left shoulder
+    lampSpot.copy(lamp.at).add(lamp.group.position);
+    lampAim.set(single ? 0.2 : 0.1, 0, single ? 0.9 : 0.6);
+    reading.spot.copy(readPose.at).addScaledVector(back, 3.4).addScaledVector(up, 1.9).addScaledVector(right, -1.7);
+    spot.position.lerpVectors(lampSpot, reading.spot, lift);
+    spot.target.position.lerpVectors(lampAim, readPose.at, lift);
+    spot.color.lerpColors(lampColor, reading.color, lift);
+    spot.intensity = THREE.MathUtils.lerp(200 * bulb, READING_LIGHT, soon);
+    renderer.shadowMap.needsUpdate = true;
+    scene.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return [(wide / (2 * TAN * dist)) * h, (BOOK.height / (2 * TAN * dist)) * h];
+  };
+
+  // Put the notebook back: the next render() draws the whole desk again
+  const putBack = () => {
+    alone(false);
+    bookBlob.material.opacity = 1;
+    book.shade(0);
+    spot.position.copy(lamp.at).add(lamp.group.position);
+    spot.target.position.set(single ? 0.2 : 0.1, 0, single ? 0.9 : 0.6);
+    spot.color.copy(lampColor);
+    renderer.shadowMap.needsUpdate = true;
+  };
+  const writeBook = () => book.write(single, small ? 900 : 1035, async map => {
+    renderer.initTexture(map);
+    await breathe();
+  });
 
   const dispose = () => {
     scene.traverse(o => {
@@ -664,5 +760,5 @@ export async function createDesk(canvas) {
     await breathe();
   }
 
-  return { resize, render, dispose, setQuality, setLamp, bemo };
+  return { resize, render, snapshot, read, putBack, writeBook, dispose, setQuality, setLamp, bemo, sheets: SHEETS, isSingle: () => single };
 }

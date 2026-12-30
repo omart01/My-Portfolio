@@ -1,4 +1,4 @@
-// The LED desk lamp, the ribbed mug and the walnut nameplate
+// The LED desk lamp, the ribbed mug, the walnut nameplate and the pencil
 import * as THREE from 'three';
 import engraving from '@fontsource/cinzel/files/cinzel-latin-600-normal.woff2?url';
 
@@ -150,4 +150,21 @@ export function buildNameplate({ std, canvasTexture, wood, anisotropy, name, rol
   letters.userData.noShadow = true;
   group.add(letters);
   return group;
+}
+
+export function buildPencil(std) {
+  const pencil = new THREE.Group();
+  const R = 0.034;
+  const rod = (r1, r2, length, x, material, sides = 6) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, length, sides).rotateZ(-Math.PI / 2), material);
+    m.position.x = x;
+    pencil.add(m);
+  };
+  const flat = { flatShading: true };
+  rod(R, R, 0.8, 0, std('#d59a35', 0.45, 0, flat));
+  rod(0.011, R, 0.11, 0.455, std('#dcb88a', 0.8), 24);
+  rod(0.001, 0.011, 0.036, 0.528, std('#1b1b1d', 0.5), 16);
+  rod(R * 1.04, R * 1.04, 0.07, -0.43, std('#b9b4a8', 0.35, 0.8), 24);
+  rod(R * 0.95, R * 0.95, 0.06, -0.49, std('#c4726a', 0.85), 24);
+  return pencil;
 }

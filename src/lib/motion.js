@@ -35,16 +35,12 @@ export function startSmoothScroll() {
 
 export const getLenis = () => lenis;
 
-// Hold the page at the top. While locked, scrolling is dropped instead of saved up for later.
-export function lockScroll() {
-  history.scrollRestoration = 'manual'; // a refresh starts at the top too
+// Keep the page where it is while something is held in front of it. Returns the release.
+export function holdScroll() {
   document.documentElement.classList.add('is-locked');
   lenis?.stop();
-  window.scrollTo(0, 0);
   return () => {
     document.documentElement.classList.remove('is-locked');
-    window.scrollTo(0, 0);
-    lenis?.scrollTo(0, { immediate: true, force: true });
     lenis?.start();
   };
 }

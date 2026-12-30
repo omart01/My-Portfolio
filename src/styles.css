@@ -103,12 +103,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .hero__title { font-size: clamp(38px, 10.8vw, 60px); max-width: 11em; }
 }
 
-/* ========== Onboarding (starting screen) ========== */
-.onboarding {
-  position: fixed; inset: 0; z-index: 5; padding: 0 var(--pad);
-  display: flex; align-items: center; justify-content: center;
-}
-.hello { width: min(92vw, 860px); height: auto; overflow: visible; }
+/* "hello, Omar here" */
+.hello { display: block; height: auto; overflow: visible; }
 .hello__ink { fill: none; stroke: #fff; stroke-width: 14.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ========== Work: Selected Works ========== */
@@ -287,35 +283,67 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
   .paper__stat strong { font-size: 60px; }
 }
 
-/* ========== Desk: a 3D scene whose laptop display is the Selected Works section ========== */
-.desk { --paper: #f1f0ed; position: relative; overflow-x: clip; }
-.desk--flat { background: var(--paper); }
-.desk__view { position: sticky; top: 0; height: 100vh; height: 100svh; }
-/* lamp light on the wall; reaches up past the desk so there is no edge between the two sections */
+/* ========== Desk: the way in ========== */
+.desk { position: relative; height: 340vh; height: 340svh; overflow-x: clip; } /* 1 + TRAVEL */
+.behind { position: relative; margin-top: -100vh; margin-top: -100svh; } /* the hero waits behind the desk's last screen */
+.desk__view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.desk.is-through .desk__view { visibility: hidden; }
+/* lamp light on the wall */
 .desk__glow { position: absolute; left: -70vh; top: -70vh; width: 140vh; height: 140vh; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(255 176 104 / 0.3), rgb(255 160 90 / 0.13) 35%, rgb(255 150 80 / 0.04) 68%, transparent); }
-.desk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s ease; } /* fades in if someone gets here before the scene is ready */
+.desk__canvas, .desk__still { position: absolute; inset: 0; width: 100%; height: 100%; }
+.desk__canvas { opacity: 0; transition: opacity 0.9s ease; }
 .desk__canvas.is-ready { opacity: 1; }
-/* invisible buttons over Bemo, switch and lamp; 100px = one scene unit, scaled to match every frame */
+.desk.is-inside .desk__canvas, .desk.is-inside .desk__glow, .desk.is-inside .desk__press { visibility: hidden !important; }
+/* invisible buttons over the things on the desk; 100px = one scene unit, scaled to match every frame */
 .desk__press { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 36px; background: none; cursor: pointer; visibility: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .desk__bemo { width: 128px; height: 104px; }
 .desk__switch { width: 88px; height: 60px; }
 .desk__shade { width: 250px; height: 90px; }
+.desk__book { width: 170px; height: 100px; border-radius: 20px; }
 .desk__press:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; background: var(--paper); transform-origin: 0 0; opacity: 0; pointer-events: none; will-change: transform; }
-.desk.is-inside .desk__view { background: var(--paper); }
-.desk.is-inside .desk__canvas, .desk.is-inside .desk__glow, .desk.is-inside .desk__press { visibility: hidden !important; }
-.desk.is-inside .desk__screen { opacity: 1 !important; pointer-events: auto; }
 
-/* Selected Works on the light display: same layout, ink on paper */
-.work--screen { --text: #17181c; --muted: #565963; --line: rgb(23 24 28 / 0.16); color: var(--text); display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; padding-block: clamp(40px, 6vh, 72px); }
-.work--screen .work__desc { color: rgb(23 24 28 / 0.8); }
-.work--screen .work__meta li { background: rgb(23 24 28 / 0.04); border-color: var(--line); }
-.work--screen .work__filter { border-color: var(--line); }
-.work--screen .work__filter button[aria-pressed='true'] { color: #f3f4f6; }
-.work--screen .work__num { background: rgb(23 24 28 / 0.08); }
-.work--screen .work__filter button[aria-pressed='true'] .work__num { background: rgb(255 255 255 / 0.16); }
-.work--screen .work__icon { box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.35); }
-.work--screen .phone__frame { filter: drop-shadow(0 30px 34px rgb(0 0 0 / 0.28)); }
-.work--screen .laptop__frame { filter: drop-shadow(0 26px 32px rgb(0 0 0 / 0.24)); }
-.work--screen .phone-slot--back { filter: brightness(0.82); }
-@media (min-width: 1101px) { .work--screen .work__stage--app { height: clamp(360px, 62vh, 640px); } }
+/* The Mac's display. The element is the part that will fill the window; the screensaver covers the whole display. */
+.desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.saver { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0; border: 0; overflow: hidden; container-type: inline-size; background: var(--bg); color: #fff; font: inherit; cursor: pointer; pointer-events: auto; opacity: 0; -webkit-tap-highlight-color: transparent; }
+.saver:focus-visible .saver__hint { outline: 6px solid #fff; outline-offset: 14px; }
+.saver__aurora { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(160deg, #0a1236, #0b1f3a 55%, #06281f); }
+.saver__aurora i { position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: drift 26s ease-in-out infinite alternate; }
+.saver__aurora i:nth-child(1) { left: -25%; top: -45%; background: radial-gradient(closest-side, rgb(99 102 241 / 0.95), transparent); }
+.saver__aurora i:nth-child(2) { right: -30%; bottom: -60%; background: radial-gradient(closest-side, rgb(16 185 129 / 0.8), transparent); animation-duration: 34s; animation-direction: alternate-reverse; }
+.saver__aurora i:nth-child(3) { left: 30%; top: -30%; width: 70%; background: radial-gradient(closest-side, rgb(56 130 246 / 0.55), transparent); animation-duration: 41s; }
+.desk.is-inside .saver__aurora i { animation-play-state: paused; }
+@keyframes drift { to { transform: translate(18%, 14%) scale(1.15); } }
+.saver__words { position: absolute; inset: 0; display: grid; place-items: center; }
+.saver .hello { width: 66%; }
+.saver__hint { position: absolute; bottom: 7%; font-size: 3.3cqw; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; color: rgb(255 255 255 / 0.78); border-radius: 8px; }
+
+@media (max-aspect-ratio: 95/100) { .saver__hint { font-size: 5cqw; } } /* the Mac is smaller there */
+
+/* Reading the notebook: a photograph of the desk goes out of focus and the 3D canvas, now only the book, comes to the front */
+.desk__still { visibility: hidden; }
+.desk__still--soft { opacity: 0; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); filter: blur(14px) brightness(0.5); pointer-events: none; }
+.desk.is-reading .desk__still { visibility: visible; }
+.desk.is-reading .desk__canvas { z-index: 1; transition: none; }
+.book { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.book::backdrop { background: none; }
+.book.is-dragging, .book.is-dragging * { cursor: grabbing; }
+.book__button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgb(255 255 255 / 0.14); border-radius: 8px; background: rgb(20 22 28 / 0.72); color: inherit; cursor: pointer; transition: background 0.3s, opacity 0.3s; }
+.book__button:hover { background: rgb(44 47 56 / 0.86); }
+.book__button[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.book__button:focus-visible { outline: 2px solid var(--emerald); outline-offset: 3px; }
+.book:focus { outline: none; }
+.book__button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.book__close { position: absolute; top: max(20px, env(safe-area-inset-top)); right: 20px; }
+.book__nav { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 14px; }
+.book__count { min-width: 3.6em; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.book__close, .book__nav { opacity: 0; transition: opacity 0.35s ease; }
+.book.is-open .book__close, .book.is-open .book__nav { opacity: 1; transition: opacity 0.6s ease 0.9s; }
+
+/* Without 3D or motion: the greeting, then the notebook's words */
+.desk--flat { height: auto; }
+.desk--flat + .behind { margin-top: 0; }
+.desk__hello { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 0 var(--pad); }
+.desk__hello .hello { width: min(92vw, 860px); }
+.desk__about { padding: 0 var(--pad) clamp(64px, 8vw, 112px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 48px; }
+.desk__about h2 { margin: 0 0 12px; font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.035em; }
+.desk__about p, .desk__about ul { margin: 0 0 12px; padding: 0; list-style: none; color: rgb(255 255 255 / 0.82); }

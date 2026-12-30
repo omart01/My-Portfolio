@@ -1,24 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import Work from './Work';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Book, { PageText } from './Book';
+import Greeting from './Greeting';
+import { pages } from '../data/about';
 import { createDesk } from '../lib/deskScene';
 import { screenMatrix } from '../lib/screenMatrix';
-import { getLenis, gsap, prefersReducedMotion } from '../lib/motion';
+import { getLenis, gsap, holdScroll, prefersReducedMotion } from '../lib/motion';
 
 /*
- * Under the wall there is a desk. Scrolling opens the laptop and moves the camera into its display,
- * which is the real "Selected Works" section: live HTML warped onto the screen every frame, so when the
- * camera arrives it is simply the page. Reduced motion or no WebGL: the section shows on its own.
+ * The way in: Omar's desk at night, with the Mac idling on its screensaver. Everything on the desk can be touched, and
+ * the notebook can be picked up and read (see Book). Scrolling, or waking the Mac, moves the camera into the display,
+ * and the screensaver dissolves into the hero (`next`). Reduced motion or no WebGL: a plain version.
  */
 
 const STEPS = [1, 0.8, 0.62, 0.5]; // 3D resolution, from full to slowest devices
-const TRAVEL = 2.7; // screens of scrolling from arriving at the desk to being inside the display
+const DIVE = 2; // screens of scrolling from the desk to filling the view with the display
+const TRAVEL = 2.4; // …and to the hero having taken over; matches .desk's height
 const clamp01 = gsap.utils.clamp(0, 1);
 const span = (v, a, b) => clamp01((v - a) / (b - a));
 const inOut = gsap.parseEase('sine.inOut');
 
 // Outline of the display: rounded top corners and a notch, both shrinking to a plain rectangle as k goes to 0
-function displayShape({ notch, corner }, k, w, h) {
-  if (k <= 0) return '';
+function displayShape({ notch, corner, full: [w, h] }, k) {
+  if (k <= 0) return 'none';
   const c = corner * k;
   const d = notch[1] * k;
   const r = Math.min(d, notch[1] * 0.3);
@@ -27,60 +30,114 @@ function displayShape({ notch, corner }, k, w, h) {
   return `path("M0 ${c}A${c} ${c} 0 0 1 ${c} 0H${a}V${d - r}A${r} ${r} 0 0 0 ${a + r} ${d}H${b - r}A${r} ${r} 0 0 0 ${b} ${d - r}V0H${w - c}A${c} ${c} 0 0 1 ${w} ${c}V${h}H0Z")`;
 }
 
-export default function Desk() {
+// next: ref to what lies behind the screen. onReady: the scene is up. onArrive: the visitor is through the screen.
+export default function Desk({ next, onReady, onArrive }) {
   const root = useRef(null);
   const canvas = useRef(null);
+  const still = useRef(null); // the desk as a picture while the notebook is read…
+  const soft = useRef(null); // …and the same out of focus
   const glow = useRef(null);
   const screen = useRef(null);
-  const page = useRef(null);
+  const saver = useRef(null);
+  const words = useRef(null);
+  const hint = useRef(null);
   const bemo = useRef(null);
-  const scene = useRef(null);
   const knob = useRef(null);
   const shade = useRef(null);
+  const book = useRef(null);
+  const scene = useRef(null);
+  const view = useRef({ lift: 0, at: 0, side: 0, size: [0, 0] });
+  const peek = useRef({ v: 0 }); // the cover lifting under the pointer
+  const [flat, setFlat] = useState(prefersReducedMotion);
   const [lampOn, setLampOn] = useState(true);
+  const [awake, setAwake] = useState(false); // the screensaver is running
+  const [reading, setReading] = useState(null); // null, or { single }
+
   const switchLamp = () => {
     if (!scene.current) return;
     scene.current.setLamp(!lampOn);
     setLampOn(!lampOn);
   };
-  const [flat, setFlat] = useState(prefersReducedMotion);
+  const lift = v => gsap.to(peek.current, { v, duration: 0.6, ease: 'power3.out', overwrite: true });
+
+  const read = () => {
+    if (!scene.current || reading) return;
+    lift(0);
+    scene.current.writeBook();
+    setReading({ single: scene.current.isSingle() });
+  };
+  const putBack = useCallback(() => {
+    view.current.lift = 0;
+    setReading(null);
+  }, []);
+
+  useEffect(() => {
+    if (!reading) return undefined;
+    const release = holdScroll();
+    return () => {
+      release();
+      book.current?.focus({ preventScroll: true });
+    };
+  }, [reading]);
+
+  const wake = () => {
+    const to = root.current.getBoundingClientRect().top + window.scrollY + TRAVEL * window.innerHeight;
+    getLenis()?.scrollTo(to, { duration: 3, easing: t => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) });
+  };
 
   useEffect(() => {
     if (flat) return undefined;
     const section = root.current;
     const el = screen.current;
+    const hero = next.current;
+    const rays = document.querySelector('.page-bg .side-rays'); // the page's light beam, off while the lamp is the light
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const intro = { on: 0, power: 0, down: 0 }; // display, lamp, vines
     let desk = null;
+    let story = null;
     let vw = 0;
     let vh = 0;
-    let extra = 0; // how much taller than the screen the work section is
-    let near = false;
-    let inside = null;
-    let cut = null; // the display's notch and corners
+    let cut = null; // the display's size, notch and corners
     let shaped = -1;
-    const rays = document.querySelector('.page-bg .side-rays'); // the page's light beam
-    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    let passed = -1;
+    let near = false;
+    let lifted = false;
+    let settled = false; // the entrance has played
+    let settings = null; // of the last frame drawn
+    let drawn = ''; // the last book pose drawn
 
     const fit = () => {
       if (!desk) return;
       cut = desk.resize(vw, vh);
+      saver.current.style.width = `${cut.full[0]}px`;
+      saver.current.style.height = `${cut.full[1]}px`;
       shaped = -1;
+      drawn = '';
+      if (lifted) photograph();
+      if (settled) desk.writeBook(); // phones held upright get larger type, one page at a time
+      setReading(r => (r && r.single !== desk.isSingle() ? { single: desk.isSingle() } : r));
     };
     const measure = () => {
       if (!canvas.current) return; // switched to the flat version
-      const view = canvas.current.parentElement;
-      vw = view.clientWidth;
-      vh = view.clientHeight;
-      extra = Math.max(0, page.current.offsetHeight - vh);
-      section.style.height = `${Math.round(vh * (1 + TRAVEL) + extra)}px`;
+      const box = canvas.current.parentElement;
+      if (box.clientWidth === vw && box.clientHeight === vh) return;
+      vw = box.clientWidth;
+      vh = box.clientHeight;
       fit();
     };
 
-    // The beam dims to nothing while the desk arrives, so the lamp takes over as the only light.
-    const dimBeam = walked => {
-      const left = 1 - inOut(span(walked, -vh, -0.12 * vh));
-      rays.style.opacity = left;
-      rays.style.display = left > 0 ? '' : 'none'; // also pauses its rendering
-      return left;
+    // From the display into the page: the hero appears where the screensaver was. Runs even before the scene is up.
+    const pass = walked => {
+      const through = inOut(span(walked, DIVE * vh, TRAVEL * vh - 1));
+      if (through === passed) return;
+      passed = through;
+      rays.style.opacity = through;
+      rays.style.display = through ? '' : 'none'; // also pauses its rendering
+      hero.style.opacity = through === 1 ? '' : through;
+      hero.style.visibility = through ? '' : 'hidden';
+      section.classList.toggle('is-through', through === 1);
+      el.style.opacity = 1 - through;
+      if (through > 0.3) onArrive();
     };
 
     // Slow device: lower the 3D resolution a step. If a step brings nothing, undo it and stop trying.
@@ -106,51 +163,78 @@ export default function Desk() {
       } else before = 0;
     };
 
+    // Picking up and putting back the notebook. In between the desk is a photograph, so only the book is drawn.
+    const photograph = () => desk.snapshot([[still.current, 1], [soft.current, 0.25]], { ...settings, peek: 0 });
+    const readBook = () => {
+      const v = view.current;
+      if (!lifted) {
+        lifted = true;
+        photograph();
+        desk.setQuality(undefined, true);
+        section.classList.add('is-reading');
+      }
+      const pose = `${v.lift},${v.at},${v.side}`;
+      if (pose === drawn) return;
+      drawn = pose;
+      v.size = desk.read(v);
+      const dim = inOut(span(v.lift, 0.1, 0.9));
+      soft.current.style.opacity = dim;
+      el.style.opacity = 1 - dim;
+    };
+    const putDown = () => {
+      lifted = false;
+      drawn = '';
+      desk.putBack();
+      desk.setQuality(undefined, false);
+      section.classList.remove('is-reading');
+      soft.current.style.opacity = 0;
+      el.style.opacity = 1;
+    };
+
     let lastWalked = -1;
     let rest = false;
-    let busy = false; // Bemo or the lamp is changing
+    let busy = false; // something on the desk is moving by itself
     const frame = time => {
       const walked = -section.getBoundingClientRect().top;
-      const beam = dimBeam(walked);
-      const lid = inOut(span(walked, -0.5 * vh, 0.4 * vh));
-      const dolly = inOut(span(walked, 0.1 * vh, TRAVEL * vh));
-      const on = span(lid, 0.6, 0.95);
-      const power = inOut(span(walked, -0.6 * vh, -0.2 * vh)); // the lamp comes on as you arrive
-      page.current.style.transform = `translate3d(0,${-Math.min(extra, Math.max(0, walked - TRAVEL * vh))}px,0)`;
-      const now = walked >= TRAVEL * vh - 0.5;
-      if (now !== inside) {
-        inside = now;
-        section.classList.toggle('is-inside', now);
-        if (now) {
-          el.style.transform = 'none';
-          el.style.clipPath = '';
-          shaped = -1;
+      pass(walked);
+      if (!desk) return; // still loading: the room stays dark for a moment
+      if (view.current.lift > 0) return readBook();
+      if (lifted) putDown();
+      const dolly = inOut(span(walked, 0.04 * vh, DIVE * vh));
+      // the greeting fills the window on the way in; on narrow screens it would not fit, so it leaves earlier
+      hint.current.style.opacity = 1 - span(dolly, 0.25, 0.6);
+      words.current.style.opacity = desk.isSingle() ? 1 - span(dolly, 0.45, 0.8) : 1 - span(walked, (DIVE - 0.05) * vh, (DIVE + 0.2) * vh);
+      if (dolly === 1) {
+        if (el.style.transform !== 'none') {
+          el.style.transform = saver.current.style.clipPath = 'none';
+          saver.current.style.opacity = shaped = 1;
+          section.classList.add('is-inside');
         }
+        return; // the display fills the view: nothing to draw
       }
-      if (now) return; // fully inside: it is just a page, nothing to draw
-      if (!desk) return; // still loading: the wall stays empty for a moment
-      const moving = walked !== lastWalked || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002;
+      section.classList.remove('is-inside');
+      const moving = walked !== lastWalked || Math.abs(mouse.tx - mouse.x) + Math.abs(mouse.ty - mouse.y) > 0.002 || intro.down < 1;
       if (walked !== lastWalked) desk.bemo.wake();
       lastWalked = walked;
       pace(time, moving);
-      if (!moving && !busy && (rest = !rest)) return; // only the steam moves: half the frames are enough
+      if (!moving && !busy && !gsap.isTweening(peek.current) && (rest = !rest)) return; // only the steam moves: half the frames are enough
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
-      const { quad, lampAt, bemoAt, knobAt, shadeAt, lit, busy: stillMoving } = desk.render({ lid, dolly, on, power, beam, px: mouse.x, py: mouse.y, time });
+      settings = { lid: 1, down: intro.down, dolly, on: intro.on, power: intro.power, beam: 0, peek: peek.current.v, px: mouse.x, py: mouse.y, time };
+      const { quad, lampAt, bemoAt, knobAt, shadeAt, bookAt, lit, busy: stillMoving } = desk.render(settings);
       busy = stillMoving;
-      [[bemo, bemoAt], [knob, knobAt], [shade, shadeAt]].forEach(([button, [x, y, size]]) => {
+      [[bemo, bemoAt], [knob, knobAt], [shade, shadeAt], [book, bookAt]].forEach(([button, [x, y, size]]) => {
         button.current.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${size / 100})`;
-        button.current.style.visibility = dolly < 0.45 ? 'visible' : 'hidden';
+        button.current.style.visibility = dolly < 0.4 ? 'visible' : 'hidden';
       });
       glow.current.style.transform = `translate3d(${lampAt[0]}px,${lampAt[1]}px,0) scale(${lampAt[2]})`;
       glow.current.style.opacity = lit * (1 - dolly);
-      el.style.opacity = quad ? on : 0;
+      saver.current.style.opacity = intro.on;
       if (quad) el.style.transform = screenMatrix(1, quad, vw, vh);
-      // the display's own shape gives way to a plain page at the very end
       const shape = 1 - span(dolly, 0.8, 0.97);
       if (shape !== shaped) {
         shaped = shape;
-        el.style.clipPath = displayShape(cut, shape, vw, vh);
+        saver.current.style.clipPath = displayShape(cut, shape);
       }
     };
 
@@ -162,17 +246,11 @@ export default function Desk() {
     };
 
     measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(page.current);
     window.addEventListener('resize', measure);
     window.addEventListener('pointermove', onMove, { passive: true });
 
-    // Build the scene while the visitor is still on the wall, so arriving never stutters.
-    let started = false;
     let gone = false;
-    const build = async () => {
-      if (started || gone) return;
-      started = true;
+    (async () => {
       let made;
       try {
         made = await createDesk(canvas.current);
@@ -183,20 +261,31 @@ export default function Desk() {
       if (gone) return made.dispose();
       desk = scene.current = made;
       fit();
-      desk.render({ lid: 0, dolly: 0, on: 0, power: 1, beam: 1, px: 0, py: 0, time: 0 });
+      desk.render({ lid: 1, down: 0, dolly: 0, on: 0.01, power: 0, beam: 0, peek: 0, px: 0, py: 0, time: 0 });
       canvas.current.classList.add('is-ready');
-    };
-    const idle = window.requestIdleCallback ? requestIdleCallback(build, { timeout: 2500 }) : setTimeout(build, 1200);
+      // Someone's dark office: first the idle Mac, then the lamp and what it falls on, then the notebook stirs.
+      story = gsap.timeline()
+        .to(intro, { on: 1, duration: 0.9, ease: 'sine.inOut' }, 0.15)
+        .call(() => setAwake(true), null, 0.5)
+        .to(intro, { power: 1, duration: 1.8, ease: 'sine.inOut' }, 0.9)
+        .to(intro, { down: 1, duration: 1.6, ease: 'sine.inOut' }, 1.1)
+        .call(onReady, null, 3.4)
+        .call(() => {
+          settled = true;
+          made.writeBook();
+        }, null, 3.6)
+        .to(peek.current, { v: 0.2, duration: 0.7, ease: 'power2.out' }, 6)
+        .to(peek.current, { v: 0, duration: 0.9, ease: 'power2.inOut' }, 6.9);
+    })();
 
     const io = new IntersectionObserver(([e]) => {
       if (e.isIntersecting === near) return;
       near = e.isIntersecting;
-      if (near) {
-        build();
-        gsap.ticker.add(frame);
-      } else {
+      setAwake(near && !!desk);
+      if (near) gsap.ticker.add(frame);
+      else {
         gsap.ticker.remove(frame);
-        dimBeam(-section.getBoundingClientRect().top);
+        pass(-section.getBoundingClientRect().top);
       }
     }, { rootMargin: '10% 0px' });
     io.observe(section);
@@ -204,37 +293,62 @@ export default function Desk() {
     return () => {
       gone = true;
       io.disconnect();
-      ro.disconnect();
+      story?.kill();
       gsap.ticker.remove(frame);
-      window.cancelIdleCallback?.(idle);
-      clearTimeout(idle);
       window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', onMove);
       rays.style.opacity = rays.style.display = '';
+      hero.style.opacity = hero.style.visibility = '';
       desk?.dispose();
-      section.style.height = '';
+      scene.current = null;
     };
-  }, [flat]);
+  }, [flat, next, onReady, onArrive]);
 
-  // Keyboard: focusing something in the display goes straight into it.
-  const onFocus = e => {
-    if (flat || !e.target.matches(':focus-visible') || root.current.classList.contains('is-inside')) return;
-    const top = root.current.getBoundingClientRect().top + window.scrollY;
-    getLenis()?.scrollTo(top + TRAVEL * window.innerHeight + 1, { duration: 1.4 });
-  };
+  useEffect(() => {
+    if (!flat) return;
+    onReady();
+    onArrive();
+  }, [flat, onReady, onArrive]);
 
   if (flat) {
     return (
-      <div className="desk desk--flat">
-        <Work onScreen />
-      </div>
+      <section className="desk desk--flat" aria-label="About me">
+        <div className="desk__hello"><Greeting /></div>
+        <div className="desk__about">
+          {pages.filter(p => p.kind !== 'sketch').map(p => <PageText key={p.title} page={p} />)}
+        </div>
+      </section>
     );
   }
+
   return (
-    <div className="desk" ref={root}>
+    <section className="desk" ref={root} aria-label="Omar’s desk">
       <div className="desk__view">
         <div className="desk__glow" ref={glow} aria-hidden="true" />
+        <canvas className="desk__still" ref={still} aria-hidden="true" />
         <canvas className="desk__canvas" ref={canvas} aria-hidden="true" key="desk" />
+        <div className="desk__screen" ref={screen}>
+          <button type="button" className="saver" ref={saver} onClick={wake} tabIndex={reading ? -1 : 0}>
+            <span className="saver__aurora" aria-hidden="true"><i /><i /><i /></span>
+            <span className="saver__words" ref={words}>
+              <Greeting playing={awake && !reading} />
+              <span className="saver__hint" ref={hint}>{window.matchMedia('(pointer: coarse)').matches ? 'Tap to wake' : 'Click to wake'}</span>
+            </span>
+          </button>
+        </div>
+        <canvas className="desk__still desk__still--soft" ref={soft} aria-hidden="true" />
+        <button
+          type="button"
+          className="desk__press desk__book"
+          ref={book}
+          aria-label="Omar’s notebook: about me"
+          aria-haspopup="dialog"
+          onClick={read}
+          onPointerEnter={e => e.pointerType === 'mouse' && !reading && lift(0.22)}
+          onPointerLeave={() => lift(0)}
+          onFocus={e => e.target.matches(':focus-visible') && !reading && lift(0.22)}
+          onBlur={() => lift(0)}
+        />
         <button
           type="button"
           className="desk__press desk__bemo"
@@ -248,12 +362,8 @@ export default function Desk() {
         />
         <button type="button" className="desk__press desk__switch" ref={knob} role="switch" aria-checked={lampOn} aria-label="Desk lamp" onClick={switchLamp} />
         <button type="button" className="desk__press desk__shade" ref={shade} tabIndex={-1} aria-hidden="true" onClick={switchLamp} />
-        <div className="desk__screen" ref={screen} onFocus={onFocus}>
-          <div ref={page}>
-            <Work onScreen />
-          </div>
-        </div>
       </div>
-    </div>
+      {reading && <Book key={String(reading.single)} view={view} single={reading.single} onClosed={putBack} />}
+    </section>
   );
 }

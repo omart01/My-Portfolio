@@ -17,9 +17,8 @@ const useMedia = query => {
   return match;
 };
 
-// `entered`: false while the onboarding screen is up; the card, headline and icons enter once it is true.
-// `onReady`: the card is prepared and waiting to drop in.
-export default function Hero({ entered = true, onReady }) {
+// `prepare`: get the card ready. `entered`: the visitor is here; the card, headline and icons enter.
+export default function Hero({ prepare = true, entered = true }) {
   const root = useRef(null);
   const [faces, setFaces] = useState(null);
   const wide = useMedia('(min-width: 901px)');
@@ -27,6 +26,7 @@ export default function Hero({ entered = true, onReady }) {
   const mid = useMedia('(max-width: 1100px)'); // copy stacks here, so the card has less room
 
   useEffect(() => {
+    if (!prepare) return undefined;
     let urls;
     buildCardFaces({
       portrait: `${import.meta.env.BASE_URL}card/card-portrait.webp`,
@@ -43,7 +43,7 @@ export default function Hero({ entered = true, onReady }) {
       })
       .catch(() => setFaces({ front: `${import.meta.env.BASE_URL}card/card-portrait.webp` }));
     return () => urls && Object.values(urls).forEach(u => URL.revokeObjectURL(u));
-  }, []);
+  }, [prepare]);
 
   // Intro: the headline is animated by SplitText; the body copy fades in after it.
   useEffect(() => {
@@ -75,7 +75,6 @@ export default function Hero({ entered = true, onReady }) {
             breeze={0.35}
             anchor="center"
             hold={!entered}
-            onReady={onReady}
           />
         )}
       </div>
