@@ -35,6 +35,11 @@ export function startSmoothScroll() {
 
 export const getLenis = () => lenis;
 
+export function jumpToTop() {
+  window.scrollTo(0, 0);
+  lenis?.scrollTo(0, { immediate: true, force: true });
+}
+
 // Keep the page where it is while something is held in front of it. Returns the release.
 export function holdScroll() {
   document.documentElement.classList.add('is-locked');

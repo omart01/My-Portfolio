@@ -285,7 +285,9 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 
 /* ========== Desk: the way in ========== */
 .desk { position: relative; height: 340vh; height: 340svh; overflow-x: clip; } /* 1 + TRAVEL */
-.behind { position: relative; margin-top: -100vh; margin-top: -100svh; } /* the hero waits behind the desk's last screen */
+.behind { position: relative; margin-top: -140vh; margin-top: -140svh; } /* the hero waits behind the display, and stays put until the visitor is through (TRAVEL - DIVE) */
+.behind::after { content: ''; display: block; height: 40vh; height: 40svh; }
+.behind .hero { position: sticky; top: 0; }
 .desk__view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .desk.is-through .desk__view { visibility: hidden; }
 /* lamp light on the wall */
@@ -337,6 +339,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 /* Without 3D or motion: the greeting, then the notebook's words */
 .desk--flat { height: auto; }
 .desk--flat + .behind { margin-top: 0; }
+.desk--flat + .behind::after { display: none; }
 .desk__hello { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 0 var(--pad); }
 .desk__hello .hello { width: min(92vw, 860px); }
 .desk__about { padding: 0 var(--pad) clamp(64px, 8vw, 112px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 48px; }

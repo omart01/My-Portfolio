@@ -48,6 +48,7 @@ export default function HangingIcons({ wide }) {
 
   useEffect(() => {
     const el = root.current;
+    const hero = el.parentElement; // kept: it can no longer be asked for once this is removed
     const items = [...el.querySelectorAll('[data-tool]')];
     const reduce = prefersReducedMotion();
     const layout = wide ? LAYOUT.wide : LAYOUT.narrow;
@@ -159,7 +160,7 @@ export default function HangingIcons({ wide }) {
     const onMove = e => {
       const p = local(e);
       const grabbed = state.find(s => s.drag?.id === e.pointerId);
-      if (e.pointerType === 'mouse') el.parentElement.classList.toggle('is-over-tool', !!(!grabbed && hit(p)));
+      if (e.pointerType === 'mouse') hero.classList.toggle('is-over-tool', !!(!grabbed && hit(p)));
       if (grabbed) {
         grabbed.drag.theta = angleTo(grabbed, p);
       } else if (last && e.pointerType === 'mouse') {
@@ -207,7 +208,7 @@ export default function HangingIcons({ wide }) {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('pointerdown', onDown, true);
-    el.parentElement.addEventListener('touchstart', onTouchStart, { passive: false });
+    hero.addEventListener('touchstart', onTouchStart, { passive: false });
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
@@ -217,7 +218,7 @@ export default function HangingIcons({ wide }) {
       ro.disconnect();
       if (running) gsap.ticker.remove(tick);
       window.removeEventListener('pointerdown', onDown, true);
-      el.parentElement.removeEventListener('touchstart', onTouchStart);
+      hero.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);

@@ -8,7 +8,7 @@ import { createDesk } from '../lib/deskScene';
 import { COUNT } from '../lib/bookPages';
 import { loading } from '../lib/loading';
 import { screenMatrix } from '../lib/screenMatrix';
-import { getLenis, gsap, holdScroll, prefersReducedMotion } from '../lib/motion';
+import { getLenis, gsap, holdScroll, jumpToTop, prefersReducedMotion } from '../lib/motion';
 
 /*
  * The way in: Omar's desk at night, with the Mac idling on its screensaver. Everything on the desk can be touched, and
@@ -18,7 +18,7 @@ import { getLenis, gsap, holdScroll, prefersReducedMotion } from '../lib/motion'
 
 const STEPS = [1, 0.8, 0.62, 0.5]; // 3D resolution, from full to slowest devices
 const DIVE = 2; // screens of scrolling from the desk to filling the view with the display
-const TRAVEL = 2.4; // …and to the hero having taken over; matches .desk's height
+const TRAVEL = 2.4; // …and to the hero moving on with the page; matches .desk's height
 const clamp01 = gsap.utils.clamp(0, 1);
 const span = (v, a, b) => clamp01((v - a) / (b - a));
 const inOut = gsap.parseEase('sine.inOut');
@@ -35,7 +35,7 @@ function displayShape({ notch, corner, full: [w, h] }, k) {
   return `path("M0 ${c}A${c} ${c} 0 0 1 ${c} 0H${a}V${d - r}A${r} ${r} 0 0 0 ${a + r} ${d}H${b - r}A${r} ${r} 0 0 0 ${b} ${d - r}V0H${w - c}A${c} ${c} 0 0 1 ${w} ${c}V${h}H0Z")`;
 }
 
-// next: ref to what lies behind the screen. onReady: the scene is up. onArrive: the visitor is through the screen.
+// next: ref to what lies behind the screen. onReady: the scene is up. onArrive(true | false): the visitor is through the screen, or back at the desk.
 export default function Desk({ next, onReady, onArrive }) {
   const root = useRef(null);
   const canvas = useRef(null);
@@ -109,7 +109,7 @@ export default function Desk({ next, onReady, onArrive }) {
     let near = false;
     let lifted = false;
     let begun = false; // everything is loaded
-    let release = null; // of the scroll, held until the camera has backed off
+    const release = holdScroll(); // until Bemo has counted and the camera has backed off
     let settings = null; // of the last frame drawn
     let drawn = ''; // the last book pose drawn
 
@@ -133,19 +133,20 @@ export default function Desk({ next, onReady, onArrive }) {
       fit();
     };
 
-    // From the display into the page: the hero appears where the screensaver was. Runs even before the scene is up.
+    // From the display into the page: same dark, same light, so the swap is not seen. Only then does the hero drop in. Runs even before the scene is up.
     const pass = walked => {
-      const through = inOut(span(walked, DIVE * vh, TRAVEL * vh - 1));
+      if (!light.current) return; // switched to the flat version
+      const through = inOut(span(walked, DIVE * vh, (DIVE + 0.16) * vh));
       if (through === passed) return;
       passed = through;
       rays.style.opacity = through;
       rays.style.display = through ? '' : 'none'; // also pauses its rendering
-      hero.style.opacity = through === 1 ? '' : through;
       hero.style.visibility = through ? '' : 'hidden';
       section.classList.toggle('is-through', through === 1);
       el.style.opacity = 1 - through;
       light.current.style.display = through === 1 ? 'none' : ''; // pauses it as well
-      if (through > 0.3) onArrive();
+      if (through === 1) onArrive(true);
+      else if (through === 0) onArrive(false);
     };
 
     // Slow device: lower the 3D resolution a step. If a step brings nothing, undo it and stop trying.
@@ -220,7 +221,7 @@ export default function Desk({ next, onReady, onArrive }) {
       const dolly = inOut(span(walked, 0.04 * vh, DIVE * vh));
       // the greeting fills the window on the way in; on narrow screens it would not fit, so it leaves earlier
       hint.current.style.opacity = 1 - span(dolly, 0.25, 0.6);
-      words.current.style.opacity = desk.isSingle() ? 1 - span(dolly, 0.45, 0.8) : 1 - span(walked, (DIVE - 0.05) * vh, (DIVE + 0.2) * vh);
+      words.current.style.opacity = desk.isSingle() ? 1 - span(dolly, 0.45, 0.8) : 1 - span(walked, (DIVE - 0.35) * vh, (DIVE - 0.02) * vh);
       section.classList.toggle('is-close', dolly > 0.5);
       if (dolly === 1) {
         if (el.style.transform !== 'none') {
@@ -286,14 +287,19 @@ export default function Desk({ next, onReady, onArrive }) {
       onReady();
       let page = 0;
       await made.writeBook(() => loading.step(0.75 + (0.25 * ++page) / COUNT));
+      if (gone) return;
+      desk.render({ lid: 1, dolly: 0, peek: 0, px: 0, py: 0, time: 0, ...intro }); // the first frame is the heaviest: draw it now
       await loading.done();
       if (gone) return;
       // The real Bemo takes over from his portrait, in the same place and with the same face. Then the camera backs off:
       // someone's dark office, the lamp and what it falls on, and last the idle Mac. Later the notebook stirs.
+      jumpToTop();
       begun = true;
-      release = holdScroll();
       made.bemo.show(['joy', 1.4], ['calm', 0.1]);
       canvas.current.classList.add('is-ready');
+      // The first frames on screen can take a slow device a while; the entrance must not run on meanwhile
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      if (gone) return;
       story = gsap.timeline()
         .call(loading.leave, null, 0.35)
         .call(made.bemo.poke, null, 0.85)
@@ -302,7 +308,7 @@ export default function Desk({ next, onReady, onArrive }) {
         .to(intro, { down: 1, duration: 1.7, ease: 'sine.inOut' }, 2.3)
         .to(intro, { on: 1, duration: 0.9, ease: 'sine.inOut' }, 3)
         .call(() => setAwake(true), null, 3.5)
-        .call(() => release(), null, 3.7)
+        .call(release, null, 3.7)
         .to(peek.current, { v: 0.2, duration: 0.7, ease: 'power2.out' }, 8.5)
         .to(peek.current, { v: 0, duration: 0.9, ease: 'power2.inOut' }, 9.4);
     })();
@@ -323,12 +329,12 @@ export default function Desk({ next, onReady, onArrive }) {
       gone = true;
       io.disconnect();
       story?.kill();
-      release?.();
+      release();
       gsap.ticker.remove(frame);
       window.removeEventListener('resize', measure);
       window.removeEventListener('pointermove', onMove);
       rays.style.opacity = rays.style.display = '';
-      hero.style.opacity = hero.style.visibility = '';
+      hero.style.visibility = '';
       desk?.dispose();
       scene.current = null;
     };
@@ -337,7 +343,7 @@ export default function Desk({ next, onReady, onArrive }) {
   useEffect(() => {
     if (!flat) return;
     onReady();
-    onArrive();
+    onArrive(true);
     loading.step(1);
     loading.done().then(loading.leave);
   }, [flat, onReady, onArrive]);

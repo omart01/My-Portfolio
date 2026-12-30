@@ -1,6 +1,6 @@
 // Lanyard by React Bits (https://reactbits.dev), from DavidHDev/react-bits; see src/components/reactbits/LICENSE.md.
 // Local additions: optional `clipImage` / `clipImageScale` props print a logo on both faces of the strap clip;
-// `hold` keeps the prepared card waiting and `onReady` reports that it is prepared.
+// `hold` keeps the prepared card waiting (and takes it back up, to drop again) and `onReady` reports that it is prepared.
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -922,6 +922,7 @@ const Lanyard = ({
     let visible = true;
     let alive = true;
     let placed = false;
+    let dropped = false; // local addition, for `hold`
     let ready = false; // images loaded and shaders built
     let hovering = false;
     let press = null;
@@ -1009,6 +1010,13 @@ const Lanyard = ({
         } else if (layoutKey !== applied.layoutKey) {
           placeHanging(sim, layout, false);
         }
+      }
+
+      if (s.hold && dropped) {
+        dropped = false;
+        sim.grab = null;
+        placeHanging(sim, layout, s.intro && !reducedMotion);
+        render();
       }
 
       const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}`;
@@ -1198,7 +1206,7 @@ const Lanyard = ({
 
     const tick = now => {
       raf = 0;
-      if (!alive) return;
+      if (!alive || settingsRef.current.hold) return;
       const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
       last = now;
       time += dt;
@@ -1217,6 +1225,7 @@ const Lanyard = ({
     const start = () => {
       if (raf || !visible || !alive || !ready || settingsRef.current.hold) return;
       sim.calm = 0;
+      dropped = true;
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
