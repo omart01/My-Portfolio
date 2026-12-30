@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBemo } from './bemo';
-import { buildLamp, buildMugBody } from './deskProps';
+import { buildLamp, buildMugBody, buildNameplate, loadEngraving } from './deskProps';
 import { buildNotebook, loadHandwriting } from './deskNotebook';
 
 export const PAPER = '#f1f0ed';
@@ -385,7 +385,7 @@ async function loadAssets(maxAnisotropy) {
   const [map, roughnessMap, plant, leafColor, leafNormal, leafRough] = await Promise.all([
     wood('color', true), wood('rough'),
     import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough'),
-    loadHandwriting()
+    loadHandwriting(), loadEngraving()
   ]);
   const leaf = new THREE.MeshStandardMaterial({ map: leafColor, normalMap: leafNormal, roughnessMap: leafRough, color: new THREE.Color(1.35, 1.6, 1.3), side: THREE.DoubleSide });
   leaf.normalScale.y = -1;
@@ -454,14 +454,16 @@ export async function createDesk(canvas) {
   const lamp = buildLamp({ std, slab, canvasTexture, env });
   const knob = buildSwitch(env);
   await breathe();
-  const notebook = buildNotebook({ std, slab, canvasTexture, anisotropy: Math.min(16, renderer.capabilities.getMaxAnisotropy()) });
+  const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const notebook = buildNotebook({ std, slab, canvasTexture, anisotropy });
+  const plate = buildNameplate({ std, canvasTexture, wood: assets.wood.map, anisotropy, name: 'OMAR KHALED', role: 'PRODUCT DESIGNER AT CYSHIELD' });
   const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
   const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
   const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable, notebook];
+  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable, notebook, plate];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -484,6 +486,7 @@ export async function createDesk(canvas) {
   blob(pens, 1.3, 1.3);
   blob(lamp.group, 1.9, 1.4);
   blob(bemo.group, 1.7, 1.1);
+  blob(plate, 2.6, 0.75);
   blob(notebook, 2.75, 1.95);
   blob(plantRight, 1.9, 1.9);
   blob(plantLeft, 1.9, 1.9);
@@ -501,6 +504,9 @@ export async function createDesk(canvas) {
   beam.position.set(8, 7, -3);
   scene.add(beam);
   // the LED strip catching the leaves from behind
+  // The lamp is behind the nameplate, so the room's bounced light is added on its front
+  const plateLights = plate.children.map(m => nearLight(m.material, '#ffe4cc', 6));
+  plateLights.forEach(l => l.nearAt.value.set(-0.5, 1.3, 1.9));
   const strip = nearLight(assets.leaf, '#ff8a3c', 3);
   strip.nearAt.value.set(0, 0.42, -1.1);
   const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
@@ -562,7 +568,7 @@ export async function createDesk(canvas) {
     rw = rh * a;
     const tall = a < 0.95; // phones, portrait tablets: closer grouping so everything stays in frame
     startDist = Math.max(11.6, (tall ? 4.9 : 8.6) / (2 * TAN * a));
-    startTarget.set(0, tall ? 1.5 : 1.3, -0.4);
+    startTarget.set(0, tall ? (a > 0.6 ? 0.85 : 1.4) : 1.02, -0.4);
     startDir.set(0, 0.36, 1).normalize();
     mug.group.position.set(tall ? 1.36 : 3.42, 0, tall ? 2.1 : 0.7);
     mug.group.rotation.y = tall ? -1.2 : -0.9;
@@ -572,6 +578,8 @@ export async function createDesk(canvas) {
     notebook.position.set(tall ? -1 : -3.02, 0, tall ? 2.2 : 1.05);
     notebook.rotation.y = tall ? 0.22 : 0.32;
     notebook.scale.setScalar(tall ? 0.64 : 0.86);
+    plate.position.set(tall ? 0.1 : 0, 0, tall ? 3.3 : 2.4);
+    plate.scale.setScalar(tall ? 0.76 : 1);
     const s = tall ? [-1.8, 0.75] : [-2.12, -0.42];
     knob.group.position.set(s[0], 0, s[1]);
     knob.group.rotation.y = tall ? 1.35 : 0.5;
@@ -602,6 +610,7 @@ export async function createDesk(canvas) {
     knob.rocker.rotation.z = 0.32 * (0.5 - bulb); // pressed down on the side that is active
     knob.dot.material.color.copy(knob.dotColor).multiplyScalar(1 - 0.55 * bulb);
     wall.uniforms.bulb.value = lit;
+    plateLights.forEach(l => (l.nearGain.value = 1.5 * power + 9 * lit));
     spot.intensity = 200 * lit;
     strip.nearGain.value = 2.6 * power;
     wall.uniforms.power.value = power;

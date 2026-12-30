@@ -1,5 +1,6 @@
 // An open notebook with a pen-drawn first draft, and the pencil lying on it. Everything on the pages is drawn here.
 import * as THREE from 'three';
+import { loadFont } from './deskProps';
 import handwriting from '@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2?url';
 
 const W = 2.3; // both pages
@@ -7,8 +8,7 @@ const D = 1.55;
 const PX = 900; // texture pixels per scene unit
 const INK = '#23252b';
 
-export const loadHandwriting = () =>
-  new FontFace('Desk hand', `url(${handwriting})`).load().then(f => document.fonts.add(f)).catch(() => {});
+export const loadHandwriting = () => loadFont('Desk hand', handwriting);
 
 function drawPages(g, w, h) {
   let seed = 7;

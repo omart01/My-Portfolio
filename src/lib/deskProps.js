@@ -1,5 +1,9 @@
-// The LED desk lamp and the ribbed mug
+// The LED desk lamp, the ribbed mug and the walnut nameplate
 import * as THREE from 'three';
+import engraving from '@fontsource/cinzel/files/cinzel-latin-600-normal.woff2?url';
+
+export const loadFont = (name, url) => new FontFace(name, `url(${url})`).load().then(f => document.fonts.add(f)).catch(() => {});
+export const loadEngraving = () => loadFont('Desk engraving', engraving);
 
 const v = (x, y) => new THREE.Vector2(x, y);
 
@@ -93,4 +97,57 @@ export function buildMugBody({ std, env }) {
   s.quadraticCurveTo(0.44, 0.66, 0.402, 0.53);
   const handle = new THREE.ExtrudeGeometry(s, { depth: 0.045, bevelThickness: 0.034, bevelSize: 0.032, bevelOffset: -0.032, bevelSegments: 6, curveSegments: 12 }).translate(0, 0, -0.0225);
   return [outside, inside, handle].map(g => new THREE.Mesh(g, glaze));
+}
+
+// A solid walnut bar, its front leaning back, with the name and role carved in
+export function buildNameplate({ std, canvasTexture, wood, anisotropy, name, role }) {
+  const group = new THREE.Group();
+  const LONG = 2.15;
+  const TALL = 0.42;
+  const FOOT = 0.16; // front edge at the bottom
+  const LEAN = 0.13; // how far the front leans back
+  const e = 0.016;
+  const side = new THREE.Shape([v(-0.13, e), v(FOOT - e, e), v(FOOT - LEAN - e, TALL - e), v(-0.1, TALL - e)]);
+  const bar = new THREE.ExtrudeGeometry(side, { depth: LONG - 2 * e, bevelThickness: e, bevelSize: e, bevelSegments: 2 })
+    .translate(0, 0, e - LONG / 2)
+    .rotateY(-Math.PI / 2); // drawn from the side, so the shape's x becomes the depth
+  const p = bar.attributes.position;
+  const uv = bar.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.17 + 0.3, (p.getY(i) - p.getZ(i)) * 0.3); // grain along the bar
+  const grain = wood.clone();
+  grain.repeat.set(1, 1);
+  grain.needsUpdate = true;
+  group.add(new THREE.Mesh(bar, std('#b39480', 0.55, 0, { map: grain })));
+
+  const slant = Math.hypot(LEAN, TALL);
+  const map = canvasTexture(2048, Math.round((2048 * slant) / LONG), (g, w, h) => {
+    g.textAlign = 'center';
+    const carve = (text, y, size, spacing) => {
+      g.font = `600 ${size}px "Desk engraving", serif`;
+      g.letterSpacing = `${spacing}px`;
+      const put = (dx, dy, color) => {
+        g.fillStyle = color;
+        g.fillText(text, w / 2 + spacing / 2 + dx, y + dy);
+      };
+      put(2, 4, 'rgb(255 214 160 / 0.55)'); // light catching the lower lip of the cut
+      put(0, 0, '#1d0f07');
+      g.save();
+      g.globalCompositeOperation = 'source-atop'; // the floor of the cut, a touch lighter than its upper wall
+      put(2, 5, 'rgb(74 42 22 / 0.75)');
+      g.restore();
+    };
+    carve(name, h * 0.52, 178, 14);
+    g.fillStyle = 'rgb(255 214 160 / 0.5)';
+    g.fillRect(w * 0.1, h * 0.635 + 3, w * 0.8, 6);
+    g.fillStyle = '#1d0f07';
+    g.fillRect(w * 0.1, h * 0.635, w * 0.8, 6);
+    carve(role, h * 0.86, 82, 9);
+  });
+  map.anisotropy = anisotropy;
+  const letters = new THREE.Mesh(new THREE.PlaneGeometry(LONG, slant), std('#ffffff', 0.7, 0, { map, transparent: true, depthWrite: false }));
+  letters.position.set(0, TALL / 2, FOOT - LEAN / 2 + 0.004);
+  letters.rotation.x = -Math.atan2(LEAN, TALL);
+  letters.userData.noShadow = true;
+  group.add(letters);
+  return group;
 }
