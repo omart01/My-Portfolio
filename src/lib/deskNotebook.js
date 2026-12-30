@@ -1,4 +1,4 @@
-// An open notebook with a pen-drawn first draft, and the pencil lying on it. Everything on the pages is drawn here.
+// An open notebook in blue pebbled leather, with a pen-drawn first draft, and the pencil lying on it. Everything on the pages is drawn here.
 import * as THREE from 'three';
 import { loadFont } from './deskProps';
 import handwriting from '@fontsource/reenie-beanie/files/reenie-beanie-latin-400-normal.woff2?url';
@@ -13,11 +13,11 @@ export const loadHandwriting = () => loadFont('Desk hand', handwriting);
 function drawPages(g, w, h) {
   let seed = 7;
   const wob = n => (((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5) * 2 * n;
-  g.fillStyle = '#efe7d6';
+  g.fillStyle = '#f0e9da';
   g.fillRect(0, 0, w, h);
   const half = w / 2;
-  g.fillStyle = 'rgb(90 80 70 / 0.16)';
-  for (let y = 50; y < h; y += 50) for (let x = 40; x < w; x += 50) g.fillRect(x, y, 4, 4);
+  g.fillStyle = 'rgb(96 108 98 / 0.42)';
+  for (let y = 105; y < h - 70; y += 62) [70, half + 60].forEach(x => g.fillRect(x, y, half - 130, 3));
   // the pages turn darker where they dip into the spine
   const dip = g.createLinearGradient(half - 130, 0, half + 130, 0);
   dip.addColorStop(0, 'rgb(70 50 30 / 0)');
@@ -116,21 +116,68 @@ function drawPages(g, w, h) {
   arrow(b + 175, 925, b + 160, 706);
 }
 
+// Height map of pebbled leather that repeats without a seam: rounded cells with creases between them
+function drawLeather(g, w, h) {
+  const N = 13;
+  let seed = 5;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const dots = Array.from({ length: N * N }, () => [rnd() * 0.8 + 0.1, rnd() * 0.8 + 0.1]);
+  const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = (x / w) * N;
+      const v = (y / h) * N;
+      const cx = Math.floor(u);
+      const cy = Math.floor(v);
+      let near = 9;
+      let next = 9;
+      for (let j = cy - 1; j <= cy + 1; j++)
+        for (let i = cx - 1; i <= cx + 1; i++) {
+          const [a, b] = dots[((j + N) % N) * N + ((i + N) % N)];
+          const d = Math.hypot(i + a - u, j + b - v);
+          if (d < near) { next = near; near = d; } else if (d < next) next = d;
+        }
+      const k = (y * w + x) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = 255 * Math.min(1, (next - near) * 2.2) ** 0.6;
+      img.data[k + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+}
+
 export function buildNotebook({ std, slab, canvasTexture, anisotropy }) {
   const group = new THREE.Group();
-  const cover = new THREE.Mesh(slab(W + 0.07, D + 0.07, 0.028, 0.06, 0.008), std('#17181b', 0.7));
+  const cover = new THREE.Mesh(slab(W + 0.17, D + 0.17, 0.04, 0.12, 0.014), std('#17428f', 0.78));
+  const leather = canvasTexture(256, 256, drawLeather);
+  leather.colorSpace = THREE.NoColorSpace;
+  leather.wrapS = leather.wrapT = THREE.RepeatWrapping;
+  leather.repeat.set(2.6, 2.6);
+  leather.anisotropy = anisotropy;
+  cover.material.bumpMap = leather;
+  cover.material.bumpScale = 1.1;
   // How high the paper lies: it swells next to the spine, then settles towards the edges
   const top = x => {
     const t = Math.min(1, Math.abs(x) / (W / 2));
     return 0.062 + 0.06 * (1 - Math.exp(-t * 16)) * (1 - 0.75 * t);
   };
-  const N = 72;
-  const outline = new THREE.Shape([[-W / 2, 0.02], [W / 2, 0.02]].map(([x, y]) => new THREE.Vector2(x, y)));
-  for (let i = N; i >= 0; i--) outline.lineTo((i / N - 0.5) * W, top((i / N - 0.5) * W));
-  const block = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: D, bevelEnabled: false }).translate(0, 0, -D / 2), std('#d8cfbc', 0.95));
-  const sheet = new THREE.PlaneGeometry(W, D, N, 1).rotateX(-Math.PI / 2);
+  // Points across both pages, closer together where the outer corners are rounded
+  const R0 = 0.07;
+  const half = Array.from({ length: 37 }, (_, i) => (i / 36) * (W / 2 - R0)).concat([0.3, 0.55, 0.75, 0.9, 0.97, 1].map(t => W / 2 - R0 + t * R0));
+  const across = [...half.slice(1).reverse().map(x => -x), ...half];
+  const edge = x => D / 2 - R0 + Math.sqrt(Math.max(0, R0 * R0 - Math.max(0, Math.abs(x) - W / 2 + R0) ** 2));
+  const outline = new THREE.Shape([new THREE.Vector2(-W / 2, 0.038), new THREE.Vector2(W / 2, 0.038)]);
+  [...across].reverse().forEach(x => outline.lineTo(x, top(x)));
+  const body = new THREE.ExtrudeGeometry(outline, { depth: D, bevelEnabled: false }).translate(0, 0, -D / 2);
+  const q = body.attributes.position;
+  for (let i = 0; i < q.count; i++) q.setZ(i, Math.sign(q.getZ(i)) * edge(q.getX(i)));
+  const block = new THREE.Mesh(body, std('#d8cfbc', 0.95));
+  const sheet = new THREE.PlaneGeometry(W, D, across.length - 1, 1).rotateX(-Math.PI / 2);
   const p = sheet.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, top(p.getX(i)) + 0.002);
+  for (let i = 0; i < p.count; i++) {
+    const x = across[i % across.length];
+    const z = Math.sign(p.getZ(i)) * edge(x);
+    p.setXYZ(i, x, top(x) + 0.002, z);
+    sheet.attributes.uv.setXY(i, x / W + 0.5, 0.5 - z / D);
+  }
   sheet.computeVertexNormals();
   const map = canvasTexture(Math.round(W * PX), Math.round(D * PX), drawPages);
   map.anisotropy = anisotropy; // seen at a low angle, so this is what keeps the writing sharp
