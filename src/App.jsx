@@ -3,8 +3,7 @@ import Desk from './components/Desk';
 import Hero from './components/Hero';
 import Experience from './components/Experience';
 import Work from './components/Work';
-import SideRays from './components/reactbits/SideRays';
-import { RAYS } from './data/site';
+import PageLight from './components/PageLight';
 import { ScrollTrigger, startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
@@ -20,9 +19,7 @@ export default function App() {
   return (
     <main id="main">
       {/* One fixed background behind every section */}
-      <div className="page-bg" aria-hidden="true">
-        <SideRays {...RAYS} />
-      </div>
+      <PageLight />
       <Desk next={behind} onReady={settle} onArrive={setArrived} />
       <div className="behind" ref={behind}>
         <Hero prepare={settled || arrived} entered={arrived} />

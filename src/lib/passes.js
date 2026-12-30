@@ -26,6 +26,7 @@ export function createPasses(root, { projects, base, still, onChoose }) {
     el, i, turn: el.querySelector('.mini__turn'), shadow: el.querySelector('.mini__shadow'), marks: [...el.querySelectorAll('.mark')],
     x: 0, xV: 0, y: 0, yV: 0, flip: 0, flipV: 0, flipTo: 0, wait: 0.5 + i * 0.06, due: 0, wears: -1, next: 0
   }));
+  const art = projects.map(p => (p.art ? `url("${new URL(base + p.art, document.baseURI).href}")` : 'none')); // whole addresses: a stylesheet reads them
   let active = 0;
   let W = 1;
   let cardW = 1;
@@ -64,7 +65,10 @@ export function createPasses(root, { projects, base, still, onChoose }) {
   const wear = (b, p) => {
     b.wears = p;
     b.el.style.setProperty('--card', projects[p].card);
-    b.el.style.setProperty('--soft', projects[p].wash[1]);
+    b.el.style.setProperty('--deep', projects[p].strap);
+    b.el.style.setProperty('--soft', projects[p].light[0]);
+    b.el.style.setProperty('--art', art[p]);
+    b.el.classList.toggle('has-art', !!projects[p].art);
     b.el.style.setProperty('--ink', projects[p].ink);
     b.marks.forEach((m, k) => { m.style.display = k === p ? '' : 'none'; });
   };

@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { chapters, projects } from '../data/work';
 import { createPasses } from '../lib/passes';
 import { prefersReducedMotion } from '../lib/motion';
+import { lightTo } from './PageLight';
 
 /*
  * Work samples: one pass per project, hanging in a row. The chosen one comes forward and the others make room; the
- * background, the name in the headline and the books under the passes follow it. It moves on by itself until the visitor
+ * light behind the page, the name in the headline and the books under the passes follow it. It moves on by itself until the visitor
  * takes over (hover, tap, swipe, keyboard, or the pause button). The movement is in lib/passes.js.
  */
 
@@ -26,9 +27,6 @@ function Mark({ project }) {
     ? <img className="mark" src={BASE + project.icon} alt="" draggable="false" />
     : <svg className="mark" viewBox="0 0 100 100" aria-hidden="true">{MARKS[project.mark]}</svg>;
 }
-
-// Where the blurred marks float in the background: left %, top %, size (vmin), turn
-const FLOATS = [[3, 6, 15, -14], [17, 48, 10, 12], [31, 14, 12, 8], [38, 62, 13, -10], [52, 40, 9, 16], [63, 72, 12, -6], [70, 20, 14, 10], [82, 52, 17, -12], [93, 12, 11, 6], [90, 80, 13, 14]];
 
 export default function Work() {
   const root = useRef(null);
@@ -78,31 +76,22 @@ export default function Work() {
     return () => clearTimeout(t);
   }, [playing, near, active]);
 
+  // The light behind the page takes the project's colours while the section is here
+  useEffect(() => lightTo(near ? project.light : undefined), [near, project]);
+  useEffect(() => () => lightTo(), []);
+
   return (
     <section className="work" id="work" ref={root} aria-labelledby="work-title" style={{ '--accent': project.accent }}>
-      <div className="work__wash" aria-hidden="true">
-        {projects.map((p, i) => (
-          <div key={p.id} className={`wash${i === active ? ' is-on' : ''}`} style={{ '--a': p.wash[0], '--b': p.wash[1], '--c': p.wash[2] }} />
-        ))}
-        {[before, active].map(i => i !== null && (
-          <div key={projects[i].id} className={`floats${i === active ? '' : ' is-leaving'}`} style={{ color: projects[i].accent }}>
-            {FLOATS.map(([x, y, size, turn], k) => (
-              <span key={k} style={{ left: `${x}%`, top: `${y}%`, width: `${size}vmin`, rotate: `${turn}deg`, animationDelay: `${k * -1.7}s` }}><Mark project={projects[i]} /></span>
-            ))}
-          </div>
-        ))}
-      </div>
-
       <div className="passes">
         {projects.map((p, i) => (
-          <button key={p.id} type="button" className="pass" aria-pressed={i === active} aria-label={`${p.name}, ${p.kind}`} style={{ '--card': p.card, '--ink': p.ink, '--strap': p.strap }} onClick={() => choose(i)} onFocus={e => e.target.matches(':focus-visible') && choose(i)}>
+          <button key={p.id} type="button" className={`pass${p.art ? ' pass--art' : ''}`} aria-pressed={i === active} aria-label={`${p.name}, ${p.kind}`} style={{ '--card': p.card, '--ink': p.ink, '--strap': p.strap }} onClick={() => choose(i)} onFocus={e => e.target.matches(':focus-visible') && choose(i)}>
             <span className="pass__shadow" />
             <span className="pass__strap" />
             <span className="pass__turn">
               <i className="pass__edge" /><i className="pass__edge" /><i className="pass__edge" />
               <span className="pass__face">
                 <span className="pass__top">Omar Khaled</span>
-                <Mark project={p} />
+                {p.art ? <img className="pass__art" src={BASE + p.art} alt="" draggable="false" /> : <Mark project={p} />}
                 <span className="pass__name">{p.name}</span>
                 <span className="pass__kind">{p.kind}</span>
                 <span className="pass__shine" />
