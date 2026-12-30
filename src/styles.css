@@ -139,7 +139,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .pass--art .pass__face::before { inset: 0; z-index: 1; opacity: 1; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--card) 45%, rgb(0 0 0 / 0.75)) 100%); -webkit-mask: none; mask: none; }
 .pass--art .pass__face > :not(.pass__art) { z-index: 2; }
 .pass--art .pass__name { margin-top: auto; }
-.pass__top { font-size: calc(var(--h) * 0.036); font-weight: 600; line-height: 1.2; }
 .pass .mark { width: 54%; margin: calc(var(--h) * 0.075) auto auto; border-radius: 22.5%; }
 .pass svg.mark { filter: drop-shadow(0 calc(var(--h) * 0.012) calc(var(--h) * 0.03) rgb(0 0 0 / 0.28)); width: 44%; margin-top: calc(var(--h) * 0.11); }
 .pass__name { font-size: calc(var(--h) * 0.096); font-weight: 600; line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }

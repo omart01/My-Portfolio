@@ -90,7 +90,6 @@ export default function Work() {
             <span className="pass__turn">
               <i className="pass__edge" /><i className="pass__edge" /><i className="pass__edge" />
               <span className="pass__face">
-                <span className="pass__top">Omar Khaled</span>
                 {p.art ? <img className="pass__art" src={BASE + p.art} alt="" draggable="false" /> : <Mark project={p} />}
                 <span className="pass__name">{p.name}</span>
                 <span className="pass__kind">{p.kind}</span>

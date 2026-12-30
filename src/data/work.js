@@ -4,7 +4,7 @@
 // strap, accent (the name in the headline), light: the two colours the light behind the page takes on.
 export const projects = [
   { id: 'innokid', name: 'InnoKid', kind: 'Mobile app', art: 'work/innokid-pass.webp', icon: 'work/innokid.webp', href: '#', card: '#0a6cf5', ink: '#fff', strap: '#0b7dff', accent: '#4ea6ff', light: ['#22d3ee', '#0a6cff'] },
-  { id: 'stllr', name: 'Stllr Network', kind: 'Mobile app', art: 'work/stllr-pass.webp', icon: 'work/stllr.webp', href: '#', card: '#0a1030', ink: '#fff', strap: '#5b35d6', accent: '#a98cff', light: ['#ff8a3d', '#7c3aed'] },
+  { id: 'stllr', name: 'Stllr Network', kind: 'Landing page, mobile & platform', art: 'work/stllr-pass.webp', icon: 'work/stllr.webp', href: '#', card: '#0a1030', ink: '#fff', strap: '#5b35d6', accent: '#a98cff', light: ['#ff8a3d', '#7c3aed'] },
   { id: 'qanet', name: 'Qanet', kind: 'Mobile app', art: 'work/qanet-pass.webp', icon: 'work/qanet.webp', href: '#', card: '#03343a', ink: '#fff', strap: '#0c7f7c', accent: '#4fd8cc', light: ['#5eead4', '#0b8f94'] },
   { id: 'demo-1', name: 'Demo 1', kind: 'Placeholder', mark: 'burst', href: '#', card: '#cf5330', ink: '#fff', strap: '#ad4526', accent: '#ff8a63', light: ['#ffb26b', '#ef5a32'] },
   { id: 'demo-2', name: 'Demo 2', kind: 'Placeholder', mark: 'leaf', href: '#', card: '#4f8f0a', ink: '#fff', strap: '#3f7203', accent: '#a3dc3c', light: ['#d9f26b', '#5fae12'] },
