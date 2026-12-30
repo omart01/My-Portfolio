@@ -1,5 +1,5 @@
 // The desk under the wall: laptop, coffee and pen holder modelled in code, an LED lamp,
-// plants and walnut top, in front of a slatted wood wall lit from below by a hidden warm strip.
+// trailing vines and walnut top, in front of a slatted wood wall lit from below by a hidden warm strip.
 // render() draws a frame and returns where the lamp glows on the wall and where the page-shaped rectangle on the
 // laptop's display lands in CSS pixels (TL, TR, BR, BL), so live HTML can be warped onto it.
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { buildBemo } from './bemo';
 import { buildLamp, buildMugBody, buildNameplate, loadEngraving } from './deskProps';
 import { buildNotebook, loadHandwriting } from './deskNotebook';
+import { buildVines } from './deskVines';
 
 export const PAPER = '#f1f0ed';
 const FOV = 30;
@@ -337,43 +338,10 @@ function buildWall(wood) {
   return { group: new THREE.Group().add(backing, slats), uniforms };
 }
 
-function buildPlant(geometry, material, scale, turn) {
-  const g = new THREE.Group();
-  const v = (x, y) => new THREE.Vector2(x, y);
-  const pot = new THREE.Mesh(
-    new THREE.LatheGeometry([v(0, 0), v(0.44, 0), v(0.47, 0.03), v(0.6, 0.98), v(0.6, 1.03), v(0.57, 1.05), v(0.54, 1.02), v(0.53, 0.9), v(0, 0.9)], 56),
-    std('#26272c', 0.55, 0.1)
-  );
-  const leaves = new THREE.Mesh(geometry, material);
-  leaves.scale.setScalar(scale);
-  leaves.position.y = 0.88;
-  leaves.rotation.y = turn;
-  g.add(pot, leaves);
-  return g;
-}
-
-// Scanned leaves and walnut: Poly Haven (CC0), see public/desk
-function unpack(part) {
-  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(bytes(part.position)), 3, true));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(bytes(part.normal)), 3, true));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(bytes(part.uv)), 2, true));
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(part.index)), 1));
-  return g;
-}
-
+// Scanned walnut: Poly Haven (CC0), see public/desk
 const DESK = `${import.meta.env.BASE_URL}desk/`;
 async function loadAssets(maxAnisotropy) {
   const tex = new THREE.TextureLoader();
-  const skin = (name, color) =>
-    tex.loadAsync(`${DESK}${name}.webp`).then(t => {
-      t.flipY = false;
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 4;
-      if (color) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    });
   const wood = (name, color) =>
     tex.loadAsync(`${DESK}wood-${name}.webp`).then(t => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -382,14 +350,11 @@ async function loadAssets(maxAnisotropy) {
       if (color) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     });
-  const [map, roughnessMap, plant, leafColor, leafNormal, leafRough] = await Promise.all([
+  const [map, roughnessMap] = await Promise.all([
     wood('color', true), wood('rough'),
-    import('./plantGeometry'), skin('leaf-color', true), skin('leaf-normal'), skin('leaf-rough'),
     loadHandwriting(), loadEngraving()
   ]);
-  const leaf = new THREE.MeshStandardMaterial({ map: leafColor, normalMap: leafNormal, roughnessMap: leafRough, color: new THREE.Color(1.35, 1.6, 1.3), side: THREE.DoubleSide });
-  leaf.normalScale.y = -1;
-  return { wood: { map, roughnessMap }, leaves: unpack(plant.default), leaf };
+  return { wood: { map, roughnessMap } };
 }
 
 // The lamp's switch: a rocker on the cable. Its dot glows brighter while the lamp is off, so it can be found in the dark.
@@ -457,13 +422,12 @@ export async function createDesk(canvas) {
   const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   const notebook = buildNotebook({ std, slab, canvasTexture, anisotropy });
   const plate = buildNameplate({ std, canvasTexture, wood: assets.wood.map, anisotropy, name: 'OMAR KHALED', role: 'PRODUCT DESIGNER AT CYSHIELD' });
-  const plantRight = buildPlant(assets.leaves, assets.leaf, 3.3, 0.4);
-  const plantLeft = buildPlant(assets.leaves, assets.leaf, 4.2, 2.6);
+  const vines = buildVines({ std, canvasTexture, anisotropy });
   const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
   await breathe();
   scene.add(wall.group);
-  const things = [laptop.group, mug.group, pens, lamp.group, plantRight, plantLeft, bemo.group, knob.group, knob.cable, notebook, plate];
+  const things = [laptop.group, mug.group, pens, lamp.group, vines.group, bemo.group, knob.group, knob.cable, notebook, plate];
   things.forEach(o => {
     o.traverse(m => {
       if (!m.isMesh) return;
@@ -488,8 +452,6 @@ export async function createDesk(canvas) {
   blob(bemo.group, 1.7, 1.1);
   blob(plate, 2.6, 0.75);
   blob(notebook, 2.75, 1.95);
-  blob(plantRight, 1.9, 1.9);
-  blob(plantLeft, 1.9, 1.9);
 
   // Lamp light on the desk, and the page's cool beam from the top right
   const spot = new THREE.SpotLight('#ffc78a', 200, 0, 0.98, 0.75, 2);
@@ -503,12 +465,11 @@ export async function createDesk(canvas) {
   const beam = new THREE.DirectionalLight('#7f9cff', 0.7);
   beam.position.set(8, 7, -3);
   scene.add(beam);
-  // the LED strip catching the leaves from behind
   // The lamp is behind the nameplate, so the room's bounced light is added on its front
   const plateLights = plate.children.map(m => nearLight(m.material, '#ffe4cc', 6));
   plateLights.forEach(l => l.nearAt.value.set(-0.5, 1.3, 1.9));
-  const strip = nearLight(assets.leaf, '#ff8a3c', 3);
-  strip.nearAt.value.set(0, 0.42, -1.1);
+  const leafLights = [vines.leaf, vines.stem].map(m => nearLight(m, '#ffdcae', 7));
+  leafLights.forEach(l => l.nearAt.value.set(0, -1.1, 1.8));
   const screenLight = new THREE.PointLight('#f4f1ea', 0, 9, 2);
   screenLight.position.set(0, 1.25, -0.4);
   scene.add(screenLight);
@@ -587,9 +548,18 @@ export async function createDesk(canvas) {
     knob.route(tall ? [s, [-1.86, 0.3], [-2.0, -0.6], [-1.6, -2.1]] : [s, [-2.45, -0.28], [-2.75, -0.7], [-2.5, -1.2], [-2.6, -1.7]]);
     pens.position.set(tall ? 1.5 : 2.95, 0, tall ? -2.35 : -1.55);
     lamp.group.position.set(tall ? -1.6 : -2.85, 0, tall ? -2.3 : -1.95);
-    plantRight.position.set(tall ? 2.35 : 4.75, 0, tall ? -2.7 : -1.9);
-    plantLeft.position.set(tall ? -2.75 : -5.0, 0, tall ? -2.75 : -2.5);
-    plantLeft.scale.setScalar(tall ? 0.75 : 1); // keeps its leaves clear of the screen
+    // the vines start at whatever the camera sees as its top edge, at their depth
+    const depth = tall ? -2.2 : -1.7;
+    camera.position.copy(startTarget).addScaledVector(startDir, startDist);
+    camera.lookAt(startTarget);
+    camera.updateMatrixWorld();
+    const edge = (x, y) => {
+      pt.set(x, y, 0.5).unproject(camera).sub(camera.position);
+      return pt.multiplyScalar((depth - camera.position.z) / pt.z).add(camera.position).clone();
+    };
+    const corner = edge(1, 1);
+    vines.group.position.z = depth;
+    vines.place({ top: corner.y, half: corner.x, height: corner.y - edge(1, -1).y }, tall);
     spot.position.copy(lamp.at).add(lamp.group.position);
     spot.target.position.set(tall ? 0.2 : 0.1, 0, tall ? 0.9 : 0.6);
     wall.uniforms.lamp.value.copy(spot.position);
@@ -607,12 +577,13 @@ export async function createDesk(canvas) {
     const switching = Math.abs((lampOn ? 1 : 0) - bulb) > 0.004;
     if (!switching) bulb = lampOn ? 1 : 0;
     const lit = power * bulb;
+    leafLights.forEach(l => (l.nearGain.value = 2.2 * power + 4.6 * lit));
+    const lowering = vines.update(time, step, THREE.MathUtils.smoothstep(lid, 0.4, 0.95));
     knob.rocker.rotation.z = 0.32 * (0.5 - bulb); // pressed down on the side that is active
     knob.dot.material.color.copy(knob.dotColor).multiplyScalar(1 - 0.55 * bulb);
     wall.uniforms.bulb.value = lit;
     plateLights.forEach(l => (l.nearGain.value = 1.5 * power + 9 * lit));
     spot.intensity = 200 * lit;
-    strip.nearGain.value = 2.6 * power;
     wall.uniforms.power.value = power;
     lamp.light.color.lerpColors(frosted, bulbColor, lit);
     laptop.lid.rotation.x = -LID_OPEN * lid;
@@ -653,7 +624,7 @@ export async function createDesk(canvas) {
 
     // where the things you can press are
     bemoAt = onScreen(bemo.middle.getWorldPosition(pt), bemo.group.scale.x);
-    const spots = { lampAt, bemoAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching };
+    const spots = { lampAt, bemoAt, knobAt: onScreen(pt.copy(knob.group.position), knob.group.scale.x), shadeAt: onScreen(pt.copy(spot.position)), lit, busy: life.busy || switching || lowering };
 
     if (on <= 0) return { ...spots, quad: null };
     const quad = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
