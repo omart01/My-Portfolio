@@ -37,6 +37,7 @@ export function buildBemo({ std, roundRect, env }) {
   const group = new THREE.Group();
   const shell = (color, roughness) => std(color, roughness, 0.1, { envMap: env, envMapIntensity: 0.55 });
   const dark = shell('#2b2c30', 0.5);
+  const glass = std('#08080a', 0.3, 0.2, { envMap: env, envMapIntensity: 0.7 });
   const squircle = (w, h, n) =>
     new THREE.Shape(Array.from({ length: 88 }, (_, i) => {
       const a = (i / 88) * Math.PI * 2;
@@ -57,7 +58,7 @@ export function buildBemo({ std, roundRect, env }) {
   head.add(middle);
   const front = 0.19;
   middle.add(block(squircle(1.14, H, 4), 0.38, 0.08, dark, 0, 0, -0.19));
-  middle.add(block(squircle(1.06, H - 0.08, 4), 0.05, 0.022, std('#08080a', 0.3, 0.2, { envMap: env, envMapIntensity: 0.7 }), 0, 0, front - 0.025));
+  middle.add(block(squircle(1.06, H - 0.08, 4), 0.05, 0.022, glass, 0, 0, front - 0.025));
 
   const cells = new Uint8Array(GX * GY);
   const dots = new THREE.DataTexture(cells, GX, GY, THREE.RedFormat);
@@ -129,7 +130,11 @@ export function buildBemo({ std, roundRect, env }) {
   // look = [-1…1, -1…1] towards the pointer (right, down); returns true while something on it is moving
   const update = (time, look, baseYaw) => {
     const dt = Math.min(0.05, Math.max(0, time - now));
-    if (!now) awake = time; // awake on arrival
+    if (!now) { // awake on arrival, and already in place
+      awake = time;
+      yaw = baseYaw;
+      pitch = -0.13;
+    }
     now = time;
     const idle = now - awake;
     if (moodEnds <= now) {
@@ -188,5 +193,11 @@ export function buildBemo({ std, roundRect, env }) {
     return { busy: busy || turning, turning };
   };
 
-  return { group, middle, update, poke, wake, show, setHover: on => { hover = on; if (on) wake(); } };
+  // k = 1: more light on the shell, for the close-up in the dark
+  const stage = k => {
+    dark.envMapIntensity = 0.55 + 0.7 * k;
+    glass.envMapIntensity = 0.7 - 0.3 * k;
+  };
+
+  return { group, middle, face, faceSize: [FW, FH], stage, update, poke, wake, show, setHover: on => { hover = on; if (on) wake(); } };
 }

@@ -19,3 +19,6 @@ export const site = {
     { value: 6, suffix: '+', label: 'Companies' }
   ]
 };
+
+// The light beam behind the page, and on the idle Mac
+export const RAYS = { rayColor1: '#10b981', rayColor2: '#6366f1' };

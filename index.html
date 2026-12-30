@@ -15,9 +15,149 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="/desk/bemo.webp">
+  <style>
+    body { margin: 0; background: #06070a; }
+    .loader { position: fixed; inset: 0; height: 100vh; height: 100svh; z-index: 100; display: grid; place-items: center; background: #06070a; transition: opacity 0.5s ease; }
+    .loader.is-leaving { opacity: 0; }
+    .loader__bemo { position: relative; width: 42vh; width: 42svh; aspect-ratio: 1; flex: none; opacity: 0; transition: opacity 0.4s ease; transform-origin: 50% 80%; }
+    .loader__bemo.is-here { opacity: 1; }
+    .loader img { display: block; width: 100%; height: 100%; }
+    .loader canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  </style>
 </head>
 <body>
-  <div id="root"></div>
+  <!-- Loading screen: Bemo counts to 100 on his own face. Here, not in the app, so it shows before the app has arrived.
+       The portrait and FACE come from scripts/bemo-portrait.mjs; the 3D Bemo takes over in exactly the same place. -->
+  <div class="loader" id="loader" role="progressbar" aria-label="Loading Omar’s desk" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="loader__bemo"><img src="/desk/bemo.webp" alt="" draggable="false"><canvas width="528" height="408" aria-hidden="true"></canvas></div>
+  </div>
+  <script>
+    window.bemoLoader = (() => {
+      const FACE = [[0.1817, 0.284], [0.7959, 0.2223], [0.8384, 0.7096], [0.2317, 0.7942]]; // corners of his face within the portrait
+      const GX = 44, GY = 34, CELL = 12; // the same dot display as src/lib/bemo.js
+      const FONT = { 0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71111', 8: '75757', 9: '75717', '%': '51245' };
+      const loader = document.getElementById('loader');
+      const bemo = loader.firstElementChild;
+      const [portrait, canvas] = bemo.children;
+      const g = canvas.getContext('2d');
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const lit = new Float32Array(GX * GY);
+      let ready = 0; // reported by the app
+      let shown = 0;
+      let happyAt = 0;
+      let finish = null;
+      let blinkAt = 1400;
+      let start = 0;
+      let last = 0;
+      let running = true;
+
+      const oval = (x, y, w, h) => Math.abs(x / w) ** 2.8 + Math.abs(y / h) ** 2.8 < 1;
+      const counting = (text, open) => {
+        const width = text.length * 8 - 2;
+        const gaze = (shown / 100 - 0.5) * 5; // he follows the bar
+        return (i, j) => {
+          const x = i + 0.5 - GX / 2;
+          if (oval(Math.abs(x - gaze) - 6.5, j - 9, 3, 4.3 * open)) return 1;
+          if (j === 29 || j === 30) return Math.abs(x) < 15 ? (x + 15 < shown * 0.3 ? 1 : 0.16) : 0;
+          const col = i - (GX - width) / 2;
+          const row = (j - 16) >> 1;
+          if (row < 0 || row > 4 || col < 0 || col >= width || col % 8 > 5) return 0;
+          return (FONT[text[col >> 3]][row] >> (2 - ((col % 8) >> 1))) & 1;
+        };
+      };
+      const joy = (i, j) => {
+        const x = (i + 0.5 - GX / 2) / 1.24;
+        const y = (j + 0.5 - GY / 2) / 1.24;
+        const e = Math.abs(x) - 6.1;
+        return (Math.abs(e) < 4.2 && Math.abs(y + 1.6 - (3.2 * e * e) / 17.64) < 1.1) || (Math.abs(x) < 3.6 && y > 4.4 && y < 7.6 - (x * x) / 5) ? 1 : 0;
+      };
+
+      const place = () => { // lay the flat face onto his, in perspective
+        const size = bemo.offsetWidth;
+        const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = FACE.map(p => p.map(v => v * size));
+        const ax = x1 - x2, bx = x3 - x2, cx = x0 - x1 + x2 - x3;
+        const ay = y1 - y2, by = y3 - y2, cy = y0 - y1 + y2 - y3;
+        const d = ax * by - bx * ay;
+        const u = (cx * by - bx * cy) / d;
+        const v = (ax * cy - cx * ay) / d;
+        const W = canvas.width, H = canvas.height;
+        canvas.style.transform = `matrix3d(${[(x1 - x0 + u * x1) / W, (y1 - y0 + u * y1) / W, 0, u / W, (x3 - x0 + v * x3) / H, (y3 - y0 + v * y3) / H, 0, v / H, 0, 0, 1, 0, x0, y0, 0, 1]})`;
+      };
+
+      const draw = fade => {
+        const now = last;
+        if (now > blinkAt + 160) blinkAt = now + 1800 + Math.random() * 2600;
+        const open = now > blinkAt ? Math.max(0.12, Math.abs((now - blinkAt) / 80 - 1)) : 1;
+        const face = happyAt && now > happyAt ? joy : counting(`${Math.floor(shown)}%`, open);
+        const { width: W, height: H } = canvas;
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = '#121212';
+        g.beginPath();
+        for (let k = 0; k < 88; k++) {
+          const a = (k / 88) * Math.PI * 2;
+          const c = Math.cos(a), s = Math.sin(a);
+          g.lineTo(W / 2 + (Math.sign(c) * Math.sqrt(Math.abs(c)) * W) / 2, H / 2 + (Math.sign(s) * Math.sqrt(Math.abs(s)) * H) / 2);
+        }
+        g.fill();
+        g.fillStyle = '#f9fbff';
+        for (let j = 0; j < GY; j++)
+          for (let i = 0; i < GX; i++) {
+            const k = j * GX + i;
+            lit[k] += (face(i, j) - lit[k]) * fade;
+            if (lit[k] < 0.02) continue;
+            g.globalAlpha = lit[k];
+            g.beginPath();
+            g.arc((i + 0.5) * CELL, (j + 0.5) * CELL, CELL * 0.42, 0, 7);
+            g.fill();
+          }
+        g.globalAlpha = 1;
+      };
+
+      const frame = now => {
+        if (!running) return;
+        start = start || now;
+        const dt = Math.min(50, now - (last || now)) / 1000;
+        last = now;
+        // until the app reports, the download itself: slower and slower towards 25
+        const goal = Math.max(ready * 100, 25 * (1 - Math.exp((start - now) / 1600)));
+        shown = Math.min(goal, shown + Math.min(75, 12 + (goal - shown) * 5) * dt);
+        loader.setAttribute('aria-valuenow', Math.floor(shown));
+        if (shown >= 100 && finish) {
+          if (!happyAt) happyAt = now + 350;
+          else if (now > happyAt + 300) {
+            finish();
+            finish = null;
+          }
+        }
+        // a small sway while he works; he stands still again when he is done
+        const still = happyAt ? Math.max(0, 1 - (now - happyAt + 350) / 500) : 1;
+        if (!calm) bemo.style.transform = `rotate(${Math.sin((now - start) / 420) * 1.6 * still}deg)`;
+        draw(1 - Math.exp(-dt * 20));
+        requestAnimationFrame(frame);
+      };
+
+      place();
+      addEventListener('resize', place);
+      portrait.decode().catch(() => {}).then(() => bemo.classList.add('is-here'));
+      requestAnimationFrame(frame);
+
+      return {
+        step: k => { ready = Math.max(ready, k); },
+        done: () => new Promise(resolve => { finish = resolve; }),
+        leave: () => {
+          loader.classList.add('is-leaving');
+          document.getElementById('root').inert = false;
+          setTimeout(() => {
+            running = false;
+            removeEventListener('resize', place);
+            loader.remove();
+          }, 550);
+        }
+      };
+    })();
+  </script>
+  <div id="root" inert></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

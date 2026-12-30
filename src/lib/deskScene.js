@@ -13,8 +13,9 @@ import { loadHandwriting, loadType } from './bookPages';
 import { buildVines } from './deskVines';
 
 const READING_LIGHT = 74;
-const SCREEN = '#0b1030'; // the idle display, seen only at its very edge
+const SCREEN = '#06070a'; // the idle display, seen only at its very edge
 const FOV = 30;
+const CLOSE = { side: -0.34, up: 0.17, away: 7 }; // the camera's place in front of Bemo's face, in his own size
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const LID_OPEN = THREE.MathUtils.degToRad(110);
 const W = 3.55; // laptop width, depth
@@ -385,7 +386,8 @@ function buildSwitch(env) {
   return { group, rocker, dot, dotColor: dot.material.color.clone(), cable, route };
 }
 
-export async function createDesk(canvas) {
+// onStep(0…1) reports how much of the desk is ready
+export async function createDesk(canvas, onStep = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -398,6 +400,7 @@ export async function createDesk(canvas) {
     renderer.dispose();
     throw e;
   });
+  onStep(0.3);
 
   await breathe();
   const scene = new THREE.Scene();
@@ -415,6 +418,7 @@ export async function createDesk(canvas) {
   desk.receiveShadow = true;
   scene.add(desk);
 
+  onStep(0.4);
   const laptop = buildLaptop(env);
   await breathe();
   const mug = buildMug(env);
@@ -429,6 +433,7 @@ export async function createDesk(canvas) {
   const vines = buildVines({ std, canvasTexture, anisotropy });
   const bemo = buildBemo({ std, roundRect, env });
   const wall = buildWall(assets.wood.map);
+  onStep(0.5);
   await breathe();
   scene.add(wall.group);
   const things = [laptop.group, mug.group, pens, lamp.group, vines.group, bemo.group, knob.group, knob.cable, pencil, plate, book.group];
@@ -596,8 +601,10 @@ export async function createDesk(canvas) {
     return { notch: [NOTCH[0] * unit, NOTCH[1] * unit], corner: CORNER * unit, full: [SW * unit, SH * unit] };
   };
 
-  const render = ({ lid, down, dolly, on, power, beam: beamLeft, peek, px, py, time }) => {
-    beam.intensity = 0.22 + 0.48 * beamLeft; // a trace stays so dark objects keep their edges
+  // near = 1: a close-up of Bemo in the dark, the same shot as his portrait on the loading screen (scripts/bemo-portrait.mjs)
+  const render = ({ lid, down, dolly, on, power, near = 0, peek, px, py, time }) => {
+    beam.intensity = 0.22 + 0.2 * near; // a trace stays so dark objects keep their edges
+    bemo.stage(near);
     const step = Math.min(0.05, Math.max(0, time - lastTime));
     lastTime = time;
     bulb += ((lampOn ? 1 : 0) - bulb) * (1 - Math.exp(-step * 11)); // a warm bulb takes a moment
@@ -622,8 +629,8 @@ export async function createDesk(canvas) {
       renderer.shadowMap.needsUpdate = true;
       shadowLid = lid;
     }
-    look[0] = THREE.MathUtils.clamp((px - (bemoAt[0] / w) * 2 + 1) * 0.9, -1, 1);
-    look[1] = THREE.MathUtils.clamp((py - (bemoAt[1] / h) * 2 + 1) * 0.9, -1, 1);
+    look[0] = THREE.MathUtils.clamp((px - (bemoAt[0] / w) * 2 + 1) * 0.9, -1, 1) * (1 - near);
+    look[1] = THREE.MathUtils.clamp((py - (bemoAt[1] / h) * 2 + 1) * 0.9, -1, 1) * (1 - near);
     const life = bemo.update(time, look, bemoYaw);
     if (life.turning) renderer.shadowMap.needsUpdate = true;
     laptop.display.material.color.copy(idle).multiplyScalar(on);
@@ -637,6 +644,17 @@ export async function createDesk(canvas) {
     dir.lerpVectors(startDir, endDir, dolly).normalize();
     const endDist = rh / (2 * TAN);
     camera.position.copy(target).addScaledVector(dir, startDist * (endDist / startDist) ** dolly);
+    if (near > 0) {
+      const s = bemo.group.scale.x;
+      const turn = bemoYaw + CLOSE.side;
+      pt.copy(bemo.group.position);
+      pt.y += 0.47 * s;
+      target.lerp(pt, near);
+      pt.x += Math.sin(turn) * Math.cos(CLOSE.up) * CLOSE.away * s;
+      pt.y += Math.sin(CLOSE.up) * CLOSE.away * s;
+      pt.z += Math.cos(turn) * Math.cos(CLOSE.up) * CLOSE.away * s;
+      camera.position.lerp(pt, near);
+    }
     camera.lookAt(target);
     camera.updateMatrixWorld();
     mug.steam.rotation.y = -mug.group.rotation.y;
@@ -729,8 +747,9 @@ export async function createDesk(canvas) {
     spot.color.copy(lampColor);
     renderer.shadowMap.needsUpdate = true;
   };
-  const writeBook = () => book.write(single, small ? 900 : 1035, async map => {
+  const writeBook = (onPage = () => {}) => book.write(single, small ? 900 : 1035, async map => {
     renderer.initTexture(map);
+    onPage();
     await breathe();
   });
 
@@ -748,17 +767,21 @@ export async function createDesk(canvas) {
   };
 
   // Get everything onto the graphics card in small steps, long before the desk is on screen
-  for (const o of [...scene.children]) {
+  const all = [...scene.children];
+  for (const [i, o] of all.entries()) {
     await renderer.compileAsync(o, camera, scene);
+    onStep(0.5 + (0.35 * (i + 1)) / all.length);
     await breathe();
   }
   const textures = new Set();
   scene.traverse(o => o.material && ['map', 'normalMap', 'roughnessMap', 'metalnessMap'].forEach(k => o.material[k] && textures.add(o.material[k])));
+  let sent = 0;
   for (const t of textures) {
     await t.image.decode?.().catch(() => {});
     renderer.initTexture(t);
+    onStep(0.85 + (0.15 * ++sent) / textures.size);
     await breathe();
   }
 
-  return { resize, render, snapshot, read, putBack, writeBook, dispose, setQuality, setLamp, bemo, sheets: SHEETS, isSingle: () => single };
+  return { resize, render, snapshot, read, putBack, writeBook, dispose, setQuality, setLamp, bemo, camera, sheets: SHEETS, isSingle: () => single };
 }

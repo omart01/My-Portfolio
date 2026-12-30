@@ -4,6 +4,7 @@ import Hero from './components/Hero';
 import Experience from './components/Experience';
 import Work from './components/Work';
 import SideRays from './components/reactbits/SideRays';
+import { RAYS } from './data/site';
 import { startSmoothScroll } from './lib/motion';
 
 startSmoothScroll();
@@ -21,7 +22,7 @@ export default function App() {
     <main id="main">
       {/* One fixed background behind every section */}
       <div className="page-bg" aria-hidden="true">
-        <SideRays rayColor1="#10b981" rayColor2="#6366f1" />
+        <SideRays {...RAYS} />
       </div>
       <Desk next={behind} onReady={settle} onArrive={arrive} />
       <div className="behind" ref={behind}>

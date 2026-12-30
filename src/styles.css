@@ -291,7 +291,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 /* lamp light on the wall */
 .desk__glow { position: absolute; left: -70vh; top: -70vh; width: 140vh; height: 140vh; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(255 176 104 / 0.3), rgb(255 160 90 / 0.13) 35%, rgb(255 150 80 / 0.04) 68%, transparent); }
 .desk__canvas, .desk__still { position: absolute; inset: 0; width: 100%; height: 100%; }
-.desk__canvas { opacity: 0; transition: opacity 0.9s ease; }
+.desk__canvas { opacity: 0; }
 .desk__canvas.is-ready { opacity: 1; }
 .desk.is-inside .desk__canvas, .desk.is-inside .desk__glow, .desk.is-inside .desk__press { visibility: hidden !important; }
 /* invisible buttons over the things on the desk; 100px = one scene unit, scaled to match every frame */
@@ -306,13 +306,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing !important; user-select:
 .desk__screen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; will-change: transform; }
 .saver { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0; border: 0; overflow: hidden; container-type: inline-size; background: var(--bg); color: #fff; font: inherit; cursor: pointer; pointer-events: auto; opacity: 0; -webkit-tap-highlight-color: transparent; }
 .saver:focus-visible .saver__hint { outline: 6px solid #fff; outline-offset: 14px; }
-.saver__aurora { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(160deg, #0a1236, #0b1f3a 55%, #06281f); }
-.saver__aurora i { position: absolute; width: 90%; aspect-ratio: 1; border-radius: 50%; will-change: transform; animation: drift 26s ease-in-out infinite alternate; }
-.saver__aurora i:nth-child(1) { left: -25%; top: -45%; background: radial-gradient(closest-side, rgb(99 102 241 / 0.95), transparent); }
-.saver__aurora i:nth-child(2) { right: -30%; bottom: -60%; background: radial-gradient(closest-side, rgb(16 185 129 / 0.8), transparent); animation-duration: 34s; animation-direction: alternate-reverse; }
-.saver__aurora i:nth-child(3) { left: 30%; top: -30%; width: 70%; background: radial-gradient(closest-side, rgb(56 130 246 / 0.55), transparent); animation-duration: 41s; }
-.desk.is-inside .saver__aurora i { animation-play-state: paused; }
-@keyframes drift { to { transform: translate(18%, 14%) scale(1.15); } }
+.saver__light { position: absolute; inset: 0; }
+.desk.is-close .saver__light { right: -1px; } /* a changed size makes the beam measure itself again, now larger and sharper */
 .saver__words { position: absolute; inset: 0; display: grid; place-items: center; }
 .saver .hello { width: 66%; }
 .saver__hint { position: absolute; bottom: 7%; font-size: 3.3cqw; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; color: rgb(255 255 255 / 0.78); border-radius: 8px; }
